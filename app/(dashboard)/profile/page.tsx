@@ -23,6 +23,8 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
+  Info,
+  RotateCcw,
   Download,
   Lock,
   Bell,
@@ -847,6 +849,11 @@ export default function ProfilePage() {
       />
 
       <div className="mx-auto max-w-2xl px-4 pt-6 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">Settings</h1>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">Your account, family, privacy and app preferences</p>
+        </div>
+
         {/* Hero Card */}
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/5 rounded-2xl p-4 shadow-xs relative overflow-hidden">
           {/* Top Row: Avatar + Name/Email + Stats */}
@@ -878,9 +885,9 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-bold text-neutral-950 dark:text-white tracking-tight truncate">
+                <h2 className="text-base font-bold text-neutral-950 dark:text-white tracking-tight truncate">
                   {userProfile.full_name || "Arthavi User"}
-                </h1>
+                </h2>
                 <p className="text-neutral-500 dark:text-neutral-400 text-xs truncate max-w-[180px] sm:max-w-[280px]">
                   {userProfile.email}
                 </p>
@@ -889,9 +896,12 @@ export default function ProfilePage() {
 
             {/* Compact Stats Row */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-neutral-50 dark:bg-white/5 border border-neutral-200/50 dark:border-white/5 text-[10px] font-bold text-neutral-600 dark:text-neutral-300">
+              <span
+                title="You can ask the AI assistant 15 questions every 4 hours"
+                className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-neutral-50 dark:bg-white/5 border border-neutral-200/50 dark:border-white/5 text-[10px] font-bold text-neutral-600 dark:text-neutral-300"
+              >
                 <Sparkles size={10} className="text-amber-500" />
-                15 Chats / 4h
+                15 AI chats / 4 hrs
               </span>
               <button
                 onClick={() => {
@@ -901,7 +911,7 @@ export default function ProfilePage() {
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-neutral-50 dark:bg-white/5 border border-neutral-200/50 dark:border-white/5 text-[10px] font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <Gift size={10} className="text-indigo-500" />
-                {userProfile.referral_count}
+                {userProfile.referral_count} invited
               </button>
             </div>
           </div>
@@ -912,7 +922,7 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between gap-3 text-xs">
                 <div className="flex-1 min-w-0 flex items-center gap-2">
                   <span className="font-bold text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
-                    {userProfile.profile_completion_score}% Done
+                    {userProfile.profile_completion_score}% complete
                   </span>
                   {/* Tighter progress bar */}
                   <div className="h-1.5 w-16 rounded-full bg-neutral-100 dark:bg-white/10 overflow-hidden border border-neutral-200/20 dark:border-transparent shrink-0">
@@ -936,7 +946,7 @@ export default function ProfilePage() {
                   onClick={() => setShowProfileModal(true)}
                   className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors cursor-pointer whitespace-nowrap animate-pulse"
                 >
-                  Complete Profile &rarr;
+                  Finish profile &rarr;
                 </button>
               </div>
             </div>
@@ -953,9 +963,9 @@ export default function ProfilePage() {
             <div className={`p-2 rounded-xl transition-colors ${isPrivacyMode ? "bg-primary-500/10 text-primary-500" : "bg-neutral-100 dark:bg-white/10 text-neutral-600 dark:text-neutral-400"}`}>
               {isPrivacyMode ? <EyeOff size={16} /> : <Eye size={16} />}
             </div>
-            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Privacy</span>
-            <span className={`text-[9px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${isPrivacyMode ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-neutral-100 dark:bg-white/10 text-neutral-500"}`}>
-              {isPrivacyMode ? "Hidden" : "Visible"}
+            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Hide amounts</span>
+            <span className={`text-[10px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${isPrivacyMode ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-neutral-100 dark:bg-white/10 text-neutral-500"}`}>
+              {isPrivacyMode ? "On" : "Off"}
             </span>
           </button>
 
@@ -967,8 +977,8 @@ export default function ProfilePage() {
             <div className="p-2 rounded-xl bg-neutral-100 dark:bg-white/10 text-neutral-600 dark:text-neutral-400">
               {mounted && theme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
             </div>
-            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Appearance</span>
-            <span className="text-[9px] font-bold mt-1 px-1.5 py-0.5 rounded-md bg-neutral-100 dark:bg-white/10 text-neutral-500">
+            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Theme</span>
+            <span className="text-[10px] font-bold mt-1 px-1.5 py-0.5 rounded-md bg-neutral-100 dark:bg-white/10 text-neutral-500">
               {mounted ? (theme === "dark" ? "Dark" : "Light") : "Auto"}
             </span>
           </button>
@@ -981,9 +991,9 @@ export default function ProfilePage() {
             <div className={`p-2 rounded-xl transition-colors ${notificationsEnabled ? "bg-primary-500/10 text-primary-500" : "bg-neutral-100 dark:bg-white/10 text-neutral-600 dark:text-neutral-400"}`}>
               <Bell size={16} />
             </div>
-            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Alerts</span>
-            <span className={`text-[9px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${notificationsEnabled ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-neutral-100 dark:bg-white/10 text-neutral-500"}`}>
-              {notificationsEnabled ? "Configured" : "Disabled"}
+            <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Notifications</span>
+            <span className={`text-[10px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${notificationsEnabled ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-neutral-100 dark:bg-white/10 text-neutral-500"}`}>
+              {notificationsEnabled ? "On" : "Off"}
             </span>
           </button>
         </div>
@@ -991,7 +1001,7 @@ export default function ProfilePage() {
         {/* Section: Your Account */}
         <div>
           <p className="px-1 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-400 dark:text-neutral-500 mb-2">
-            Your Account
+            Your account
           </p>
           <div className="bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs divide-y divide-neutral-100 dark:divide-white/5">
             <button
@@ -1003,7 +1013,7 @@ export default function ProfilePage() {
                   <User size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Personal Details</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Personal details</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                     {userProfile.full_name || "Add your name"}
                     {userProfile.phone_number ? ` · ${userProfile.phone_number}` : ""}
@@ -1015,11 +1025,11 @@ export default function ProfilePage() {
                 {userProfile.kyc_nudges.length === 0 ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-500/10">
                     <CheckCircle size={10} />
-                    Verified
+                    Complete
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-400 border border-amber-500/10">
-                    Pending Action
+                    Add details
                   </span>
                 )}
                 <ChevronRight className="text-neutral-300 dark:text-neutral-600" size={18} />
@@ -1035,9 +1045,9 @@ export default function ProfilePage() {
                   <Mail size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Email &amp; Notification Preferences</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Emails &amp; notifications</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Daily nudges, weekly summaries, and push alerts
+                    Choose what we send you
                   </p>
                 </div>
               </div>
@@ -1058,9 +1068,9 @@ export default function ProfilePage() {
                   <Download size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Import Portfolio Data</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Import investments</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Add mutual funds or stocks to your portfolio
+                    From CAS, broker or Excel files
                   </p>
                 </div>
               </div>
@@ -1072,7 +1082,7 @@ export default function ProfilePage() {
         {/* Section: Security & Privacy */}
         <div>
           <p className="px-1 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-400 dark:text-neutral-500 mb-2">
-            Security & Privacy
+            Security
           </p>
           <div className="bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs divide-y divide-neutral-100 dark:divide-white/5">
             <button
@@ -1084,9 +1094,9 @@ export default function ProfilePage() {
                   {appLockEnabled ? <Lock size={18} /> : <Unlock size={18} />}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Biometric Lock</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">App lock</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Require Touch ID / Face ID authentication to unlock the app
+                    Face ID or fingerprint to open the app
                   </p>
                 </div>
               </div>
@@ -1105,7 +1115,7 @@ export default function ProfilePage() {
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="px-1 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-400 dark:text-neutral-500">
-              Family Profiles
+              Family
             </p>
             <button
               type="button"
@@ -1127,14 +1137,14 @@ export default function ProfilePage() {
           <div className="bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs divide-y divide-neutral-100 dark:divide-white/5">
             {profiles.length === 0 ? (
               <div className="p-6 text-center text-neutral-400 dark:text-neutral-500 text-xs">
-                No family profiles added yet. Click &quot;Add Profile&quot; to manage portfolios for family members.
+                No family members yet. Tap Add profile to track their investments too.
               </div>
             ) : (
               <>
                 {visibleProfiles.map((p) => (
                   <div
                     key={p.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 transition-colors hover:bg-neutral-50/50 dark:hover:bg-white/2"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 p-4 transition-colors hover:bg-neutral-50/50 dark:hover:bg-white/2"
                   >
                     <div className="flex items-center gap-3">
                       <div className={`h-10 w-10 rounded-xl flex items-center justify-center text-sm font-bold text-white shadow-xs ${getProfileBadgeColor(p.relation)}`}>
@@ -1183,7 +1193,8 @@ export default function ProfilePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 sm:self-center self-end">
+                    {/* Phones: actions sit under the details, lined up with the name (avatar 40px + 12px gap). */}
+                    <div className="flex items-center gap-2 self-start pl-[52px] sm:pl-0 sm:self-center">
                       <button
                         type="button"
                         onClick={() => {
@@ -1207,7 +1218,7 @@ export default function ProfilePage() {
                           onClick={() => handleSetDefaultProfile(p.id)}
                           className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-700 dark:text-neutral-300 transition-colors cursor-pointer"
                         >
-                          Make Default
+                          Make default
                         </button>
                       )}
                       {!p.is_default && (
@@ -1256,11 +1267,11 @@ export default function ProfilePage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
-                      Join our WhatsApp Community
+                      WhatsApp community
                     </h3>
                   </div>
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5 leading-snug">
-                    New features first, investor discussions, and a direct line to the team.
+                    Chat with the team and other investors
                   </p>
                 </div>
               </div>
@@ -1282,7 +1293,7 @@ export default function ProfilePage() {
         {/* Section: App Settings */}
         <div>
           <p className="px-1 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-400 dark:text-neutral-500 mb-2">
-            App Settings
+            App
           </p>
           <div className="bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs divide-y divide-neutral-100 dark:divide-white/5">
             <button
@@ -1294,15 +1305,15 @@ export default function ProfilePage() {
                   <SlidersHorizontal size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Net Worth Assets &amp; Visibility</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">What counts in net worth</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Customize which asset classes count towards your Net Worth
+                    Pick the asset types to include
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20 px-2 py-0.5 rounded-full font-bold">
-                  {countActiveAssets(assetPrefs).active}/{countActiveAssets(assetPrefs).total} Active
+                  {countActiveAssets(assetPrefs).active} of {countActiveAssets(assetPrefs).total}
                 </span>
                 <ChevronRight className="text-neutral-300 dark:text-neutral-600" size={18} />
               </div>
@@ -1317,9 +1328,9 @@ export default function ProfilePage() {
                   <Sparkles size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">What&apos;s New</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">What&apos;s new</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Discover recently released features
+                    Latest features
                   </p>
                 </div>
               </div>
@@ -1347,9 +1358,9 @@ export default function ProfilePage() {
                   <Compass size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Take Interactive Tour</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">App tour</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Replay the quick walkthrough of key features
+                    A quick walkthrough
                   </p>
                 </div>
               </div>
@@ -1374,7 +1385,7 @@ export default function ProfilePage() {
                     <Download size={18} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-blue-600 dark:text-blue-400">Install App</p>
+                    <p className="text-sm font-semibold text-blue-600 dark:text-blue-400">Install app</p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                       Add Arthavi to your home screen
                     </p>
@@ -1393,9 +1404,9 @@ export default function ProfilePage() {
                   <MessageCircle size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Contact Support</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Help &amp; support</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Email, WhatsApp, or phone support
+                    Email, WhatsApp or call
                   </p>
                 </div>
               </div>
@@ -1411,9 +1422,9 @@ export default function ProfilePage() {
                   <Lightbulb size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Suggestions &amp; Feedback</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Suggestions</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Request features and view suggestions board
+                    Share an idea, see what others asked
                   </p>
                 </div>
               </div>
@@ -1427,9 +1438,9 @@ export default function ProfilePage() {
                   <ShieldCheck size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Your Data is Yours</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Your data</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Your financial data stays private and encrypted
+                    Stays private and encrypted
                   </p>
                 </div>
               </div>
@@ -1441,7 +1452,7 @@ export default function ProfilePage() {
             <div className="flex w-full items-center justify-between p-4 text-left">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-xl bg-neutral-100 dark:bg-white/10 text-neutral-600 dark:text-neutral-400">
-                  <ShieldCheck size={18} />
+                  <Info size={18} />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-neutral-900 dark:text-white">About Arthavi</p>
@@ -1460,7 +1471,7 @@ export default function ProfilePage() {
         {/* Section: Refer & Earn */}
         <div>
           <p className="px-1 text-[11px] font-bold uppercase tracking-[0.15em] text-neutral-400 dark:text-neutral-500 mb-2">
-            Refer &amp; Earn
+            Invite friends
           </p>
           <div
             id="refer-earn-section"
@@ -1474,10 +1485,10 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
-                    Invite Friends to Arthavi
+                    Invite friends to Arthavi
                   </h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Share Arthavi with friends and track your mutual funds, stocks, and wealth together.
+                    Share your code with friends and family
                   </p>
                 </div>
               </div>
@@ -1488,7 +1499,7 @@ export default function ProfilePage() {
             <div className="bg-neutral-50 dark:bg-black/20 border border-neutral-200/80 dark:border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] text-neutral-400 dark:text-neutral-500 uppercase font-semibold tracking-wider">
-                  Your Referral Code
+                  Your code
                 </p>
                 <code className="text-xl font-mono font-bold tracking-wider text-primary-600 dark:text-primary-400">
                   {userProfile.referral_code || "..."}
@@ -1525,7 +1536,7 @@ export default function ProfilePage() {
                 className="w-full bg-neutral-100 hover:bg-neutral-200 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-700 dark:text-neutral-200 font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer text-xs border border-neutral-200/60 dark:border-white/5"
               >
                 <Share2 size={14} />
-                <span>More Share Options</span>
+                <span>More ways to share</span>
               </button>
             </div>
 
@@ -1584,7 +1595,7 @@ export default function ProfilePage() {
         {/* Section: Danger Zone */}
         <div>
           <p className="px-1 text-[11px] font-bold uppercase tracking-[0.15em] text-red-500 dark:text-red-400 mb-2">
-            Danger Zone
+            Danger zone
           </p>
           <div className="bg-red-500/5 dark:bg-red-500/2 border border-red-200 dark:border-red-500/20 rounded-2xl overflow-hidden shadow-xs divide-y divide-red-100 dark:divide-red-500/10">
             {activeProfileId === "all" ? (
@@ -1594,11 +1605,11 @@ export default function ProfilePage() {
                     <AlertTriangle size={18} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-neutral-400 dark:text-neutral-500">
-                      Reset Portfolio (Disabled)
+                    <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">
+                      Reset portfolio
                     </p>
                     <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-0.5 leading-snug">
-                      Switch from &quot;All Family&quot; to a specific member in the header to reset.
+                      Pick one family member at the top of the app first. All Family can&apos;t be reset at once.
                     </p>
                   </div>
                 </div>
@@ -1610,10 +1621,10 @@ export default function ProfilePage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400">
-                    <Trash2 size={18} />
+                    <RotateCcw size={18} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-red-600 dark:text-red-400">Reset Portfolio</p>
+                    <p className="text-sm font-semibold text-red-600 dark:text-red-400">Reset portfolio</p>
                     <p className="text-xs text-red-500/80 dark:text-red-400/80 mt-0.5">
                       Clear mutual funds, stocks, or everything
                     </p>
@@ -1632,9 +1643,9 @@ export default function ProfilePage() {
                   <Trash2 size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-red-600 dark:text-red-400">Delete Account</p>
+                  <p className="text-sm font-semibold text-red-600 dark:text-red-400">Delete account</p>
                   <p className="text-xs text-red-500/80 dark:text-red-400/80 mt-0.5">
-                    Permanently delete and deactivate your account
+                    Permanently close your account
                   </p>
                 </div>
               </div>
@@ -1647,10 +1658,10 @@ export default function ProfilePage() {
         <div className="space-y-4 pt-2">
           <button
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-4 text-sm font-semibold text-white shadow-xs hover:bg-red-700 active:scale-[0.99] transition-all cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-4 py-3.5 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 active:scale-[0.99] transition-all cursor-pointer"
           >
             <LogOut size={18} />
-            Log Out
+            Log out
           </button>
 
           <SupportArthavi />
