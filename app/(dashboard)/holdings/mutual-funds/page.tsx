@@ -32,6 +32,7 @@ import OnboardingWizard from "@/components/features/OnboardingWizard";
 import MutualFundsZeroState from "@/components/features/MutualFundsZeroState";
 import { useProfile } from "@/context/ProfileContext";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
+import Select from "@/components/ui/Select";
 
 const COLORS = ["#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6"];
 const SCHEME_CHART_LIMIT = 5;
@@ -1047,7 +1048,7 @@ export default function MutualFundsPage() {
 
             {/* Tax Report Download */}
             <div className="flex items-center gap-1 bg-neutral-100 dark:bg-white/5 border border-transparent rounded-xl px-2.5 py-0.5">
-              <select
+              <Select
                 value={selectedFy}
                 onChange={(e) => setSelectedFy(e.target.value)}
                 aria-label="Financial Year"
@@ -1057,7 +1058,7 @@ export default function MutualFundsPage() {
                 <option value="2025-26" className="dark:bg-surface text-neutral-900 dark:text-white">FY 25-26</option>
                 <option value="2024-25" className="dark:bg-surface text-neutral-900 dark:text-white">FY 24-25</option>
                 <option value="2023-24" className="dark:bg-surface text-neutral-900 dark:text-white">FY 23-24</option>
-              </select>
+              </Select>
               <button
                 onClick={handleDownloadTaxReport}
                 title="Download Tax Report (LTCG / STCG CSV)"
@@ -1073,7 +1074,7 @@ export default function MutualFundsPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <select
+              <Select
                 value={sortBy}
                 onChange={(e) =>
                   setSortBy(
@@ -1101,7 +1102,7 @@ export default function MutualFundsPage() {
                 <option value="name">Sort: Name (A-Z)</option>
                 <option value="categoryRank">Sort: Category Rank</option>
                 <option value="overallRank">Sort: Overall Rank</option>
-              </select>
+              </Select>
 
               <button
                 onClick={() => setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"))}
@@ -1141,7 +1142,7 @@ export default function MutualFundsPage() {
                 </button>
               );
             })}
-            <select
+            <Select
               value={mfFilters.plan}
               onChange={(e) => setMfFilters((f) => ({ ...f, plan: e.target.value as MfFilterState["plan"] }))}
               aria-label="Filter by plan"
@@ -1150,7 +1151,7 @@ export default function MutualFundsPage() {
               <option value="ALL">Direct and Regular</option>
               <option value="DIRECT">Direct only</option>
               <option value="REGULAR">Regular only</option>
-            </select>
+            </Select>
             <button
               type="button"
               aria-pressed={mfFilters.sifOnly}

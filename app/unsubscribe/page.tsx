@@ -20,6 +20,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import Select from "@/components/ui/Select";
 
 type NotificationPreferences = {
   masked_email: string;
@@ -334,7 +335,7 @@ function UnsubscribeContent() {
                   Help us improve (Optional): Why are you unsubscribing?
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <select
+                  <Select
                     value={selectedReason}
                     onChange={(e) => {
                       setSelectedReason(e.target.value);
@@ -348,7 +349,7 @@ function UnsubscribeContent() {
                         {r.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             )}

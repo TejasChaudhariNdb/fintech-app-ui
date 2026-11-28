@@ -37,6 +37,7 @@ import PrivacyMask from "@/components/ui/PrivacyMask";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import { useProfile } from "@/context/ProfileContext";
 import { api, SIPRecord, SIPSummary } from "@/lib/api";
+import Select from "@/components/ui/Select";
 
 type FilterTab = "ALL" | "ACTIVE" | "STOPPED";
 type FrequencyFilter = "ALL" | "MONTHLY" | "DAILY";
@@ -1135,7 +1136,7 @@ export default function MySIPsPage() {
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   Frequency
                 </label>
-                <select
+                <Select
                   value={formData.frequency}
                   onChange={(e) => setFormData((prev) => ({ ...prev, frequency: e.target.value }))}
                   className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2 text-xs sm:text-sm text-neutral-900 dark:text-white"
@@ -1143,7 +1144,7 @@ export default function MySIPsPage() {
                   <option value="MONTHLY">Monthly</option>
                   <option value="WEEKLY">Weekly</option>
                   <option value="DAILY">Daily</option>
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -1195,7 +1196,7 @@ export default function MySIPsPage() {
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                 SIP Status
               </label>
-              <select
+              <Select
                 value={formData.status}
                 onChange={(e) => setFormData((prev) => ({ ...prev, status: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
@@ -1203,7 +1204,7 @@ export default function MySIPsPage() {
                 <option value="ACTIVE">Active / Ongoing</option>
                 <option value="STOPPED">Stopped / Inactive</option>
                 <option value="PAUSED">Paused</option>
-              </select>
+              </Select>
             </div>
 
             <div>

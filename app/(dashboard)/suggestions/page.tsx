@@ -48,6 +48,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -544,7 +545,7 @@ export default function SuggestionsPage() {
               ))}
             </div>
 
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 text-neutral-700 dark:text-neutral-300 rounded-xl px-3 py-1.5 font-semibold outline-none text-xs cursor-pointer"
@@ -555,7 +556,7 @@ export default function SuggestionsPage() {
                   {s.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

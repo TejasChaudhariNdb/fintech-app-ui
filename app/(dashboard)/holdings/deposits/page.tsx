@@ -39,6 +39,7 @@ import {
   IndianRupee,
   Layers,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 interface FixedIncomeItem {
   id: number;
@@ -633,7 +634,7 @@ export default function FixedIncomePage() {
           </button>
 
           <div className="flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-xl bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 shadow-2xs">
-            <select
+            <Select
               value={taxFy}
               onChange={(e) => setTaxFy(e.target.value)}
               aria-label="Financial year for the tax report"
@@ -642,7 +643,7 @@ export default function FixedIncomePage() {
               {taxFyOptions.map((fy) => (
                 <option key={fy} value={fy} className="dark:bg-surface text-neutral-900 dark:text-white">FY {fy}</option>
               ))}
-            </select>
+            </Select>
             <button
               onClick={async () => {
                 setDownloadingTax(true);
@@ -904,7 +905,7 @@ export default function FixedIncomePage() {
               )}
             </div>
 
-            <select
+            <Select
               value={sortField}
               onChange={(e) => setSortField(e.target.value as SortField)}
               className="px-2.5 py-2 rounded-xl bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-xs font-semibold text-neutral-700 dark:text-neutral-200 focus:outline-none shrink-0"
@@ -913,7 +914,7 @@ export default function FixedIncomePage() {
               <option value="days_left">Days Remaining</option>
               <option value="principal">Principal</option>
               <option value="rate">Interest Rate</option>
-            </select>
+            </Select>
 
             <button
               onClick={() => setSortAsc(!sortAsc)}
@@ -1029,7 +1030,7 @@ export default function FixedIncomePage() {
                   <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     Financial Year:
                   </span>
-                  <select
+                  <Select
                     value={selectedFy || scheduleData?.summary.selected_fy || ""}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -1052,7 +1053,7 @@ export default function FixedIncomePage() {
                     ))}
                     <option value="ALL_UPCOMING">All Upcoming Payouts</option>
                     <option value="ALL">All Past &amp; Future</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="h-4 w-[1px] bg-neutral-200 dark:bg-white/10 hidden sm:block" />

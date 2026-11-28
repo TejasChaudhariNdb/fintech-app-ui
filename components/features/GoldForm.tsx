@@ -13,6 +13,7 @@ import {
   inferGoldCategory,
   isPure24KCategory,
 } from "@/lib/goldCategories";
+import Select from "@/components/ui/Select";
 
 export interface GoldHoldingFormData {
   id?: number;
@@ -223,7 +224,7 @@ export default function GoldForm({
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1.5 uppercase tracking-wider">
             Holding Owner
           </label>
-          <select
+          <Select
             value={selectedProfileId}
             onChange={(e) => setSelectedProfileId(e.target.value)}
             className="w-full bg-neutral-50 dark:bg-black/20 border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none transition-all dark:text-white"
@@ -233,7 +234,7 @@ export default function GoldForm({
                 {p.name} ({p.relation})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 

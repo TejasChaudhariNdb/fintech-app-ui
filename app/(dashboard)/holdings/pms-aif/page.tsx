@@ -12,6 +12,7 @@ import Modal from "@/components/ui/Modal";
 import DatePicker from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
+import Select from "@/components/ui/Select";
 
 type Kind = "PMS" | "AIF";
 interface Flow { flow_date: string; flow_type: "INVEST" | "WITHDRAW"; amount: number }
@@ -348,9 +349,9 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
         {profiles.length > 1 && (
           <div>
             <label className={LABEL}>For</label>
-            <select value={profileId} onChange={(e) => setProfileId(e.target.value)} className={INPUT}>
+            <Select value={profileId} onChange={(e) => setProfileId(e.target.value)} className={INPUT}>
               {profiles.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.relation})</option>)}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -363,9 +364,9 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
           {kind === "AIF" && (
             <div>
               <label className={LABEL}>Category</label>
-              <select value={category} onChange={(e) => setCategory(e.target.value)} className={INPUT}>
+              <Select value={category} onChange={(e) => setCategory(e.target.value)} className={INPUT}>
                 {AIF_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label} ({c.hint})</option>)}
-              </select>
+              </Select>
             </div>
           )}
         </div>
@@ -413,10 +414,10 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
           )}
           {flows.map((f, i) => (
             <div key={i} className="grid grid-cols-2 gap-2 pb-2.5 border-b border-neutral-100 dark:border-white/5 last:border-0">
-              <select aria-label="In or out" value={f.flow_type} onChange={(e) => updateFlow(i, { flow_type: e.target.value as FlowDraft["flow_type"] })} className={INPUT}>
+              <Select aria-label="In or out" value={f.flow_type} onChange={(e) => updateFlow(i, { flow_type: e.target.value as FlowDraft["flow_type"] })} className={INPUT}>
                 <option value="INVEST">{kind === "PMS" ? "Top-up" : "Drawdown"}</option>
                 <option value="WITHDRAW">{kind === "PMS" ? "Withdrawal" : "Distribution"}</option>
-              </select>
+              </Select>
               <DatePicker value={f.flow_date} onChange={(v) => updateFlow(i, { flow_date: v })} className={INPUT} />
               <div className="col-span-2 flex items-center gap-2">
                 <input type="number" min="0" step="any" inputMode="decimal" aria-label="Amount" placeholder="Amount (₹)" value={f.amount} onChange={(e) => updateFlow(i, { amount: e.target.value })} className={INPUT} />
@@ -444,10 +445,10 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
             </div>
             <div>
               <label className={LABEL}>Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT}>
+              <Select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT}>
                 <option value="ACTIVE">Active</option>
                 <option value="CLOSED">Closed</option>
-              </select>
+              </Select>
             </div>
           </div>
         </details>
@@ -522,9 +523,9 @@ function GainsModal({ item, onClose, onSaved }: { item: AltInvestment | null; on
         {rows.map((g, i) => (
           <div key={i} className="grid grid-cols-2 gap-2 pb-3 border-b border-neutral-100 dark:border-white/5 last:border-0">
             <div className="col-span-2 flex items-center gap-2">
-              <select aria-label="Financial year" value={g.financial_year} onChange={(e) => update(i, { financial_year: e.target.value })} className={INPUT}>
+              <Select aria-label="Financial year" value={g.financial_year} onChange={(e) => update(i, { financial_year: e.target.value })} className={INPUT}>
                 {(fys.includes(g.financial_year) ? fys : [...fys, g.financial_year]).map((fy) => <option key={fy} value={fy}>FY {fy}</option>)}
-              </select>
+              </Select>
               <button type="button" aria-label="Remove year" onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))} className="p-2 rounded-lg text-neutral-400 hover:text-red-600 shrink-0">
                 <X size={16} />
               </button>

@@ -13,6 +13,7 @@ import TradingViewBenchmarkChart, {
   PORTFOLIO_COLOR,
 } from "@/components/features/TradingViewBenchmarkChart";
 import type { RangeSelection } from "@/components/features/chartRangeSelect";
+import Select from "@/components/ui/Select";
 
 export type BenchmarkKey =
   | "nifty50"
@@ -433,7 +434,7 @@ export default function BenchmarkGrowthCard({
                   <span className="truncate">{benchmark.shortName}</span>
                 </span>
                 <ChevronsUpDown size={15} className="text-primary-500 dark:text-primary-400 shrink-0" />
-                <select
+                <Select
                   value={selectedBenchmark}
                   onChange={(e) => handleBenchmarkSelect(e.target.value as BenchmarkKey)}
                   className="absolute -inset-2 opacity-0 cursor-pointer"
@@ -449,7 +450,7 @@ export default function BenchmarkGrowthCard({
                       {b.shortName} ({b.category})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {benchmarkGain !== null && benchmarkReturn !== null && benchmarkValue !== null ? (
                 <>

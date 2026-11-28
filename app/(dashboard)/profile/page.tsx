@@ -55,6 +55,7 @@ import {
   countActiveAssets,
   syncPreferencesFromBackend,
 } from "@/lib/assetPreferences";
+import Select from "@/components/ui/Select";
 
 const getAvatarUrl = (url?: string | null) => {
   if (!url) return null;
@@ -1301,7 +1302,7 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20 px-2 py-0.5 rounded-full font-bold">
-                  {countActiveAssets(assetPrefs).active}/5 Active
+                  {countActiveAssets(assetPrefs).active}/{countActiveAssets(assetPrefs).total} Active
                 </span>
                 <ChevronRight className="text-neutral-300 dark:text-neutral-600" size={18} />
               </div>
@@ -2146,7 +2147,7 @@ export default function ProfilePage() {
                 <label className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1 block">
                   Profile Type
                 </label>
-                <select
+                <Select
                   value={newFamilyProfileType}
                   onChange={(e) => setNewFamilyProfileType(e.target.value)}
                   required
@@ -2155,7 +2156,7 @@ export default function ProfilePage() {
                   <option value="INDIVIDUAL" className="bg-white dark:bg-[#151A23]">Individual</option>
                   <option value="JOINT" className="bg-white dark:bg-[#151A23]">Joint</option>
                   <option value="CUSTOM" className="bg-white dark:bg-[#151A23]">Custom</option>
-                </select>
+                </Select>
               </div>
 
               {/* PAN */}

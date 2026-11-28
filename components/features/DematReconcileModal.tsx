@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
+import Select from "@/components/ui/Select";
 
 interface ReconcileItem {
   symbol: string;
@@ -244,7 +245,7 @@ export default function DematReconcileModal({
               <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1.5">
                 Target Profile
               </label>
-              <select
+              <Select
                 value={targetProfileId}
                 onChange={(e) => setTargetProfileId(e.target.value)}
                 disabled={step !== "UPLOAD"}
@@ -254,7 +255,7 @@ export default function DematReconcileModal({
                     {p.name} ({p.relation})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 

@@ -14,6 +14,7 @@ import {
   Clock,
   HelpCircle,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 export interface FixedIncomeFormData {
   id?: number;
@@ -465,7 +466,7 @@ export default function FixedIncomeForm({
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1.5 uppercase tracking-wider">
             Deposit Holder (Profile)
           </label>
-          <select
+          <Select
             value={selectedProfileId}
             onChange={(e) => setSelectedProfileId(e.target.value)}
             className="w-full bg-neutral-50 dark:bg-black/20 border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none transition-all dark:text-white"
@@ -475,7 +476,7 @@ export default function FixedIncomeForm({
                 {p.name} ({p.relation})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
@@ -800,7 +801,7 @@ export default function FixedIncomeForm({
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1.5 uppercase tracking-wider">
             Compounding Frequency
           </label>
-          <select
+          <Select
             value={isPPF ? "ANNUALLY" : frequency}
             disabled={isPPF}
             onChange={(e) => setFrequency(e.target.value)}
@@ -811,7 +812,7 @@ export default function FixedIncomeForm({
             <option value="HALF_YEARLY">Half-Yearly (RBI Bonds)</option>
             <option value="ANNUALLY">Annually (PPF / Tax-Free)</option>
             <option value="SIMPLE">Simple Interest</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -834,7 +835,7 @@ export default function FixedIncomeForm({
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1.5 uppercase tracking-wider">
             Interest Payout Periodicity
           </label>
-          <select
+          <Select
             value={isPPF ? "ANNUALLY" : payoutFreq}
             disabled={isPPF}
             onChange={(e) => setPayoutFreq(e.target.value)}
@@ -845,7 +846,7 @@ export default function FixedIncomeForm({
             <option value="HALF_YEARLY">Half-Yearly Payout (RBI Bonds)</option>
             <option value="ANNUALLY">Annual Payout (Tax-Free Coupon)</option>
             <option value="AT_MATURITY">At Maturity (Cumulative FD)</option>
-          </select>
+          </Select>
         </div>
 
         {!isPPF && payoutFreq !== "AT_MATURITY" && (
@@ -853,7 +854,7 @@ export default function FixedIncomeForm({
             <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1.5 uppercase tracking-wider">
               Interest Paid On
             </label>
-            <select
+            <Select
               value={payoutBasis}
               onChange={(e) => setPayoutBasis(e.target.value)}
               className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-neutral-900 dark:text-white outline-none"
@@ -861,7 +862,7 @@ export default function FixedIncomeForm({
               <option value="">Usual for this type</option>
               <option value="RELATIVE">Same day as my investment (e.g. bank FD, PO-MIS)</option>
               <option value="FIXED">Fixed dates: 1 Apr/Jul/Oct/Jan, RBI 1 Jan/Jul, yearly 31 Mar</option>
-            </select>
+            </Select>
             <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
               Usual: RBI bonds, SCSS and corporate FDs pay on fixed dates (first payment pro-rata); bank FDs and PO-MIS on your investment day.
             </p>

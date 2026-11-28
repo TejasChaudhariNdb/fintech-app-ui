@@ -7,6 +7,7 @@ import { api, RegularIncome, RegularIncomePayload } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
 import DatePicker from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
+import Select from "@/components/ui/Select";
 
 const TYPES: { id: RegularIncomePayload["income_type"]; label: string }[] = [
   { id: "PENSION", label: "Pension" },
@@ -195,15 +196,15 @@ export default function RegularIncomePanel({ onChanged }: { onChanged: () => voi
           </label>
           <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 space-y-1">
             <span>Type</span>
-            <select className={inputCls} value={form.income_type} onChange={(e) => setForm({ ...form, income_type: e.target.value as RegularIncomePayload["income_type"] })}>
+            <Select className={inputCls} value={form.income_type} onChange={(e) => setForm({ ...form, income_type: e.target.value as RegularIncomePayload["income_type"] })}>
               {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 space-y-1">
             <span>Paid</span>
-            <select className={inputCls} value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value as RegularIncomePayload["frequency"] })}>
+            <Select className={inputCls} value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value as RegularIncomePayload["frequency"] })}>
               {FREQS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 space-y-1">
             <span>Amount per payment (₹)</span>

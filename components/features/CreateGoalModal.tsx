@@ -6,6 +6,9 @@ import Button from "../ui/Button";
 import { api } from "@/lib/api";
 import { Plus, Trash2, AlertCircle } from "lucide-react";
 import { useProfile } from "@/context/ProfileContext";
+import { GOAL_ICONS } from "./GoalCard";
+import { formatCompactINR } from "@/lib/utils";
+import Select from "@/components/ui/Select";
 
 interface CreateGoalModalProps {
   isOpen: boolean;
@@ -20,12 +23,12 @@ export default function CreateGoalModal({
   onSuccess,
   goalToEdit,
 }: CreateGoalModalProps) {
-  const [step, setStep] = useState(1);
   const { profiles, activeProfileId } = useProfile();
   const [goalType, setGoalType] = useState<"PERSONAL" | "FAMILY">("PERSONAL");
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const [prevTargetId, setPrevTargetId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [assetTab, setAssetTab] = useState<"mf" | "stock" | "fi">("mf");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -34,20 +37,24 @@ export default function CreateGoalModal({
     icon: "target",
     linked_schemes: [] as { scheme_id: number; contribution_amount: string }[],
     linked_equities: [] as { holding_id: number; symbol: string }[],
+    linked_fixed_incomes: [] as { holding_id: number }[],
   });
 
   const [availableSchemes, setAvailableSchemes] = useState<any[]>([]);
   const [availableStocks, setAvailableStocks] = useState<any[]>([]);
+  const [availableFixedIncomes, setAvailableFixedIncomes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const loadData = async (targetProfileId: string) => {
     try {
-      const [schemes, equityData] = await Promise.all([
+      const [schemes, equityData, fiData] = await Promise.all([
         api.fetch(`/portfolio/schemes?profile_id=${targetProfileId}`),
         api.fetch(`/equity/summary?profile_id=${targetProfileId}`),
+        api.fetch(`/fixed-income/holdings?profile_id=${targetProfileId}`).catch(() => null),
       ]);
       setAvailableSchemes(schemes || []);
       setAvailableStocks(equityData?.holdings || []);
+      setAvailableFixedIncomes(fiData?.holdings || []);
     } catch (err) {
       console.error(err);
     }
@@ -82,6 +89,9 @@ export default function CreateGoalModal({
                 symbol: le.symbol,
               }))
             : [],
+          linked_fixed_incomes: (goalToEdit.linked_fixed_incomes || []).map((lf: any) => ({
+            holding_id: Number(lf.holding_id),
+          })),
         });
         setPrevTargetId(goalToEdit.goal_type === "FAMILY" ? "all" : editProfileId);
       } else {
@@ -99,10 +109,11 @@ export default function CreateGoalModal({
           icon: "target",
           linked_schemes: [],
           linked_equities: [],
+          linked_fixed_incomes: [],
         });
         setPrevTargetId(initialType === "FAMILY" ? "all" : initialProfileId);
       }
-      setStep(1);
+      setAssetTab("mf");
     }
   }, [isOpen, goalToEdit, activeProfileId, profiles]);
 
@@ -119,6 +130,7 @@ export default function CreateGoalModal({
             ...prev,
             linked_schemes: [],
             linked_equities: [],
+            linked_fixed_incomes: [],
           }));
         }
         setPrevTargetId(String(targetId));
@@ -236,6 +248,35 @@ export default function CreateGoalModal({
     }));
   };
 
+  const addFixedIncomeLink = () => {
+    const unlinked = availableFixedIncomes.filter(
+      (h) => !formData.linked_fixed_incomes.find((l) => l.holding_id === Number(h.id))
+    );
+    if (unlinked.length === 0) return;
+    setFormData((prev) => ({
+      ...prev,
+      linked_fixed_incomes: [...prev.linked_fixed_incomes, { holding_id: Number(unlinked[0].id) }],
+    }));
+  };
+
+  const updateFixedIncomeLink = (index: number, holdingId: string) => {
+    setFormData((prev) => {
+      const links = [...prev.linked_fixed_incomes];
+      links[index] = { holding_id: Number(holdingId) };
+      return { ...prev, linked_fixed_incomes: links };
+    });
+  };
+
+  const removeFixedIncomeLink = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      linked_fixed_incomes: prev.linked_fixed_incomes.filter((_, i) => i !== index),
+    }));
+  };
+
+  const fixedIncomeLabel = (h: any) =>
+    `${h.institution_name} ${String(h.deposit_type || "").replace(/_/g, " ")} · ${formatCompactINR(Number(h.current_value ?? 0))}`;
+
   const removeSchemeLink = (index: number) => {
     setFormData((prev) => ({
       ...prev,
@@ -320,6 +361,9 @@ export default function CreateGoalModal({
         linked_equities: formData.linked_equities.map((l) => ({
           holding_id: Number(l.holding_id),
         })),
+        linked_fixed_incomes: formData.linked_fixed_incomes.map((l) => ({
+          holding_id: Number(l.holding_id),
+        })),
       };
 
       if (goalToEdit) {
@@ -337,282 +381,416 @@ export default function CreateGoalModal({
     }
   };
 
-  const ICONS = [
-    "home",
-    "education",
-    "travel",
-    "car",
-    "retirement",
-    "target",
-    "other",
+  const currentYear = new Date().getFullYear();
+  const targetNum = parseFloat(formData.target_amount) || 0;
+  const yearNum = parseInt(formData.target_year) || 0;
+  const yearsAway = yearNum ? yearNum - currentYear : null;
+
+  // Live value of what is linked, from the same lists the pickers show.
+  const schemeItems = Object.values(getGroupedSchemes()).flat();
+  const stockItems = Object.values(getGroupedStocks()).flat();
+  const linkedValue =
+    formData.linked_schemes.reduce((sum, l) => {
+      const s = schemeItems.find((i) => Number(i.scheme_id) === Number(l.scheme_id));
+      return sum + Number(s?.current_value ?? s?.current ?? 0);
+    }, 0) +
+    formData.linked_equities.reduce((sum, l) => {
+      const s = stockItems.find((i) => Number(i.id) === Number(l.holding_id));
+      return sum + Number(s?.value ?? 0);
+    }, 0) +
+    formData.linked_fixed_incomes.reduce((sum, l) => {
+      const h = availableFixedIncomes.find((i) => Number(i.id) === Number(l.holding_id));
+      return sum + Number(h?.current_value ?? 0);
+    }, 0);
+  const linkedSip = formData.linked_schemes.reduce((sum, l) => sum + (parseFloat(l.contribution_amount) || 0), 0);
+  const linkedCount =
+    formData.linked_schemes.length + formData.linked_equities.length + formData.linked_fixed_incomes.length;
+
+  const tabs = [
+    { key: "mf" as const, label: "Funds", count: formData.linked_schemes.length },
+    { key: "stock" as const, label: "Stocks", count: formData.linked_equities.length },
+    { key: "fi" as const, label: "Fixed income", count: formData.linked_fixed_incomes.length },
   ];
 
+  const sectionTitle = (n: number, title: string, hint?: string) => (
+    <div className="mb-3 flex items-baseline gap-2">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-500/15 text-[11px] font-bold text-primary-600 dark:text-primary-400">
+        {n}
+      </span>
+      <h3 className="text-sm font-bold text-neutral-900 dark:text-white">{title}</h3>
+      {hint && <span className="text-xs text-neutral-400">{hint}</span>}
+    </div>
+  );
+
+  const rowClass =
+    "flex items-start gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.03] p-2.5";
+  const pickerClass =
+    "w-full bg-white dark:bg-[#151A23] border border-neutral-200 dark:border-white/10 rounded-lg px-3 py-2.5 text-sm text-neutral-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500/30";
+  const removeBtn = (onClick: () => void, what: string) => (
+    <button
+      type="button"
+      aria-label={`Remove ${what}`}
+      onClick={onClick}
+      className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+    >
+      <Trash2 size={16} />
+    </button>
+  );
+  const addBtn = (label: string, onClick: () => void, emptyText: string, available: boolean) =>
+    available ? (
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-neutral-300 dark:border-white/15 py-2.5 text-sm font-semibold text-neutral-500 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+      >
+        <Plus size={16} /> {label}
+      </button>
+    ) : (
+      <p className="rounded-xl bg-neutral-50 dark:bg-white/[0.03] px-3 py-3 text-center text-xs text-neutral-500">{emptyText}</p>
+    );
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={goalToEdit ? "Edit Goal" : "Establish New Goal"}>
-      <form onSubmit={handleSubmit} className="space-y-6">
+    <Modal isOpen={isOpen} onClose={onClose} title={goalToEdit ? "Edit goal" : "New goal"}>
+      <form onSubmit={handleSubmit} className="space-y-7">
         {errorMessage && (
-          <div className="flex items-center gap-2 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-semibold animate-in fade-in">
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
             <AlertCircle size={16} className="shrink-0 text-rose-500" />
             <span>{errorMessage}</span>
           </div>
         )}
-        {/* Goal Details */}
-        <div className="space-y-4">
-          {/* Goal Scope Selection */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">
-                Goal Scope
-              </label>
-              <div className="flex rounded-xl bg-neutral-100 dark:bg-white/5 p-1">
+
+        {/* 1. The goal */}
+        <section>
+          {sectionTitle(1, "What are you saving for?")}
+
+          {!goalToEdit && !formData.name && (
+            <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+              {PRESETS.map((p) => {
+                const { icon: I } = GOAL_ICONS[p.icon];
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    onClick={() => setFormData((prev) => ({ ...prev, name: p.name, icon: p.icon }))}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-300 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400"
+                  >
+                    <I size={13} /> {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <Input
+            aria-label="Goal name"
+            placeholder="e.g. Dream house, Aarav's college"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            required
+            maxLength={60}
+          />
+
+          <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8" role="radiogroup" aria-label="Goal icon">
+            {Object.entries(GOAL_ICONS).map(([key, { icon: I, tint, label }]) => {
+              const on = formData.icon === key;
+              return (
                 <button
+                  key={key}
                   type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => setFormData({ ...formData, icon: key })}
+                  className={`flex flex-col items-center gap-1 rounded-xl border py-2 text-[10px] font-semibold transition-all ${
+                    on
+                      ? "border-primary-500 bg-primary-500/10 text-primary-600 dark:text-primary-400 ring-2 ring-primary-500/20"
+                      : "border-neutral-200 dark:border-white/10 text-neutral-500 hover:border-neutral-300 dark:hover:border-white/20"
+                  }`}
+                >
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tint}`}>
+                    <I size={17} />
+                  </span>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Whose goal */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="flex rounded-xl bg-neutral-100 dark:bg-white/5 p-1" role="radiogroup" aria-label="Goal for">
+              {(["PERSONAL", "FAMILY"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={goalType === t}
                   onClick={() => {
-                    setGoalType("PERSONAL");
-                    if (!selectedProfileId && profiles.length > 0) {
+                    setGoalType(t);
+                    if (t === "PERSONAL" && !selectedProfileId && profiles.length > 0) {
                       setSelectedProfileId(String(profiles[0].id));
                     }
                   }}
                   className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-all ${
-                    goalType === "PERSONAL"
+                    goalType === t
                       ? "bg-white dark:bg-[#1A1F2B] text-primary-600 dark:text-primary-400 shadow-sm"
                       : "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
                   }`}
                 >
-                  Personal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGoalType("FAMILY")}
-                  className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-all ${
-                    goalType === "FAMILY"
-                      ? "bg-white dark:bg-[#1A1F2B] text-primary-600 dark:text-primary-400 shadow-sm"
-                      : "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
-                  }`}
-                >
-                  Family
-                </button>
-              </div>
-            </div>
-
-            {/* Profile Dropdown (Only for Personal Scope) */}
-            {goalType === "PERSONAL" && (
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">
-                  Profile Owner
-                </label>
-                <select
-                  value={selectedProfileId}
-                  onChange={(e) => setSelectedProfileId(e.target.value)}
-                  className="w-full bg-neutral-50 dark:bg-white/5 border border-transparent focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-xl px-3 py-2 text-sm font-semibold outline-none transition-all dark:text-white"
-                >
-                  <option value="" disabled>Select Profile</option>
-                  {profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.relation})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2 text-neutral-700 dark:text-neutral-300">
-              Goal Icon
-            </label>
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              {ICONS.map((icon) => (
-                <button
-                  key={icon}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, icon })}
-                  className={`p-3 rounded-xl border capitalize text-sm whitespace-nowrap ${
-                    formData.icon === icon
-                      ? "bg-primary-50 dark:bg-primary-500/10 border-primary-500 text-primary-600 dark:text-primary-400"
-                      : "bg-white dark:bg-white/5 border-neutral-200 dark:border-white/10 text-neutral-600 dark:text-white hover:border-primary-300"
-                  }`}>
-                  {icon}
+                  {t === "PERSONAL" ? "One person" : "Whole family"}
                 </button>
               ))}
             </div>
+            {goalType === "PERSONAL" ? (
+              <Select
+                aria-label="Whose goal"
+                value={selectedProfileId}
+                onChange={(e) => setSelectedProfileId(e.target.value)}
+                className={pickerClass}
+              >
+                <option value="" disabled>Choose person</option>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.relation})
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <p className="self-center text-xs text-neutral-500">You can link investments from anyone in the family.</p>
+            )}
           </div>
+        </section>
 
-          <Input
-            label="Goal Name"
-            placeholder="e.g. Dream House, Sarah's College, Jigna"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            required
-          />
-
-          <div>
-            <div className="grid grid-cols-2 gap-4">
+        {/* 2. Target */}
+        <section>
+          {sectionTitle(2, "Target", "optional")}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
               <Input
-                label="Target Amount (₹) (Optional)"
+                aria-label="Target amount in rupees"
                 type="number"
-                placeholder="e.g. 5000000"
+                inputMode="numeric"
+                min={0}
+                placeholder="Amount (₹)"
                 value={formData.target_amount}
-                onChange={(e) =>
-                  setFormData({ ...formData, target_amount: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })}
               />
+              <p className="ml-1 mt-1 h-4 text-xs text-neutral-500">{targetNum > 0 ? formatCompactINR(targetNum) : ""}</p>
+            </div>
+            <div>
               <Input
-                label="Target Year (Optional)"
+                aria-label="Target year"
                 type="number"
-                placeholder="e.g. 2035"
+                inputMode="numeric"
+                min={currentYear}
+                max={currentYear + 60}
+                placeholder="Year"
                 value={formData.target_year}
-                onChange={(e) =>
-                  setFormData({ ...formData, target_year: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, target_year: e.target.value })}
               />
-            </div>
-            <p className="text-[11px] text-neutral-400 mt-1.5 italic">
-              Optional: Leave target & year blank if saving as a flexible bucket with no fixed target.
-            </p>
-          </div>
-        </div>
-
-        {/* Investment Linking */}
-        <div className="pt-4 border-t border-neutral-100 dark:border-white/5">
-          {/* Funds */}
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h4 className="font-semibold text-neutral-900 dark:text-white">
-                Link Mutual Funds
-              </h4>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addSchemeLink}>
-              <Plus size={16} /> Add Fund
-            </Button>
-          </div>
-
-          <div className="space-y-3 mb-6">
-            {formData.linked_schemes.length === 0 && (
-              <p className="text-sm text-neutral-400 italic">
-                No funds linked.
+              <p className="ml-1 mt-1 h-4 text-xs text-neutral-500">
+                {yearsAway !== null && yearsAway > 0 ? `in ${yearsAway} year${yearsAway === 1 ? "" : "s"}` : yearsAway !== null && yearsAway <= 0 && yearNum > 999 ? "This year or past" : ""}
               </p>
-            )}
-
-            {formData.linked_schemes.map((link, index) => (
-              <div
-                key={index}
-                className="flex items-start gap-2 p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-neutral-200 dark:border-white/10">
-                <div className="flex-1 space-y-2">
-                  <select
-                    className="w-full bg-white dark:bg-black/20 border border-neutral-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                    value={link.scheme_id || ""}
-                    onChange={(e) =>
-                      updateSchemeLink(index, "scheme_id", e.target.value)
-                    }>
-                    <option value="" disabled>Select Fund</option>
-                    {Object.entries(getGroupedSchemes()).map(([profileName, schemes]) => (
-                      <optgroup key={profileName} label={profileName}>
-                        {schemes.map((s) => (
-                          <option key={s.scheme_id} value={s.scheme_id}>
-                            {s.scheme} - ₹{(s.current_value ?? s.current ?? 0).toLocaleString("en-IN")}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <div>
-                    <label className="text-xs text-neutral-500 mb-1 block">
-                      Monthly SIP Allocation (₹)
-                    </label>
-                    <input
-                      type="number"
-                      className="w-full bg-white dark:bg-black/20 border border-neutral-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                      placeholder="SIP Amount"
-                      value={link.contribution_amount}
-                      onChange={(e) =>
-                        updateSchemeLink(
-                          index,
-                          "contribution_amount",
-                          e.target.value
-                        )
-                      }
-                    />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeSchemeLink(index)}
-                  className="p-2 text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg mt-0.5">
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {/* Stocks */}
-          <div className="flex items-center justify-between mb-3 pt-4 border-t border-dashed border-neutral-200 dark:border-white/10">
-            <div>
-              <h4 className="font-semibold text-neutral-900 dark:text-white">
-                Link Stocks
-              </h4>
             </div>
-            {availableStocks.length > 0 && (
-              <Button
+          </div>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {[3, 5, 10, 15, 20].map((n) => (
+              <button
+                key={n}
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={addStockLink}>
-                <Plus size={16} /> Add Stock
-              </Button>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            {formData.linked_equities.length === 0 && (
-              <p className="text-sm text-neutral-400 italic">
-                No stocks linked.
-              </p>
-            )}
-
-            {formData.linked_equities.map((link, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-2 p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-neutral-200 dark:border-white/10">
-                <div className="flex-1">
-                  <select
-                    className="w-full bg-white dark:bg-black/20 border border-neutral-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                    value={link.holding_id || ""}
-                    onChange={(e) => updateStockLink(index, e.target.value)}>
-                    <option value="" disabled>Select Stock</option>
-                    {Object.entries(getGroupedStocks()).map(([profileName, stocks]) => (
-                      <optgroup key={profileName} label={profileName}>
-                        {stocks.map((s) => (
-                          <option key={s.id || s.symbol} value={s.id || s.symbol}>
-                            {s.symbol} - ₹{s.value?.toLocaleString()}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeStockLink(index)}
-                  className="p-2 text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg">
-                  <Trash2 size={16} />
-                </button>
-              </div>
+                onClick={() => setFormData({ ...formData, target_year: String(currentYear + n) })}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  yearNum === currentYear + n
+                    ? "bg-primary-500 text-white"
+                    : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-white/10"
+                }`}
+              >
+                {n} yrs
+              </button>
             ))}
           </div>
-        </div>
+          <p className="mt-2 text-xs text-neutral-400">Leave blank for a flexible savings bucket.</p>
+        </section>
 
-        <Button type="submit" isLoading={loading} className="w-full">
-          {goalToEdit ? "Update Goal" : "Create Goal Plan"}
-        </Button>
+        {/* 3. Fund it */}
+        <section>
+          {sectionTitle(3, "Link investments")}
+
+          <div className="mb-3 flex rounded-xl bg-neutral-100 dark:bg-white/5 p-1" role="tablist" aria-label="Investment type">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={assetTab === t.key}
+                onClick={() => setAssetTab(t.key)}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+                  assetTab === t.key
+                    ? "bg-white dark:bg-[#1A1F2B] text-primary-600 dark:text-primary-400 shadow-sm"
+                    : "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
+                }`}
+              >
+                {t.label}
+                {t.count > 0 && (
+                  <span className="rounded-full bg-primary-500 px-1.5 text-[10px] leading-4 text-white">{t.count}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2" role="tabpanel">
+            {assetTab === "mf" && (
+              <>
+                {formData.linked_schemes.map((link, index) => (
+                  <div key={index} className={rowClass}>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Select
+                        aria-label="Fund"
+                        value={link.scheme_id || ""}
+                        onChange={(e) => updateSchemeLink(index, "scheme_id", e.target.value)}
+                        className={pickerClass}
+                      >
+                        <option value="" disabled>Select fund</option>
+                        {Object.entries(getGroupedSchemes()).map(([profileName, schemes]) => (
+                          <optgroup key={profileName} label={profileName}>
+                            {schemes.map((s) => (
+                              <option key={s.scheme_id} value={s.scheme_id}>
+                                {s.scheme} · {formatCompactINR(Number(s.current_value ?? s.current ?? 0))}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </Select>
+                      <label className="flex items-center gap-2 text-xs text-neutral-500">
+                        <span className="shrink-0">Monthly SIP for this goal ₹</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          className="w-full min-w-0 rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-[#151A23] px-2.5 py-1.5 text-sm text-neutral-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500/30"
+                          placeholder="0"
+                          value={link.contribution_amount === "0" ? "" : link.contribution_amount}
+                          onChange={(e) => updateSchemeLink(index, "contribution_amount", e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    {removeBtn(() => removeSchemeLink(index), "fund")}
+                  </div>
+                ))}
+                {addBtn("Add fund", addSchemeLink, "No mutual funds found for this person.", schemeItems.length > 0)}
+              </>
+            )}
+
+            {assetTab === "stock" && (
+              <>
+                {formData.linked_equities.map((link, index) => (
+                  <div key={index} className={rowClass}>
+                    <div className="min-w-0 flex-1">
+                      <Select
+                        aria-label="Stock"
+                        value={link.holding_id || ""}
+                        onChange={(e) => updateStockLink(index, e.target.value)}
+                        className={pickerClass}
+                      >
+                        <option value="" disabled>Select stock</option>
+                        {Object.entries(getGroupedStocks()).map(([profileName, stocks]) => (
+                          <optgroup key={profileName} label={profileName}>
+                            {stocks.map((s) => (
+                              <option key={s.id || s.symbol} value={s.id || s.symbol}>
+                                {s.symbol} · {formatCompactINR(Number(s.value ?? 0))}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </Select>
+                    </div>
+                    {removeBtn(() => removeStockLink(index), "stock")}
+                  </div>
+                ))}
+                {addBtn("Add stock", addStockLink, "No stocks found for this person.", availableStocks.length > 0)}
+              </>
+            )}
+
+            {assetTab === "fi" && (
+              <>
+                {formData.linked_fixed_incomes.map((link, index) => (
+                  <div key={index} className={rowClass}>
+                    <div className="min-w-0 flex-1">
+                      <Select
+                        aria-label="Fixed income holding"
+                        value={link.holding_id || ""}
+                        onChange={(e) => updateFixedIncomeLink(index, e.target.value)}
+                        className={pickerClass}
+                      >
+                        <option value="" disabled>Select FD, RD, PPF…</option>
+                        {Object.entries(
+                          availableFixedIncomes.reduce((acc: Record<string, any[]>, h) => {
+                            (acc[h.profile_name || "Self"] ||= []).push(h);
+                            return acc;
+                          }, {})
+                        ).map(([profileName, items]) => (
+                          <optgroup key={profileName} label={profileName}>
+                            {items.map((h) => (
+                              <option key={h.id} value={h.id}>
+                                {fixedIncomeLabel(h)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </Select>
+                    </div>
+                    {removeBtn(() => removeFixedIncomeLink(index), "fixed income")}
+                  </div>
+                ))}
+                {addBtn(
+                  "Add FD, RD or PPF",
+                  addFixedIncomeLink,
+                  "No fixed income found for this person.",
+                  availableFixedIncomes.length > formData.linked_fixed_incomes.length
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Summary + save, kept in view at the bottom of the sheet */}
+        <div className="sticky -bottom-4 -mx-6 -mb-4 border-t border-neutral-100 dark:border-white/5 bg-white/95 dark:bg-[#151A23]/95 px-6 pb-4 pt-3 backdrop-blur">
+          {linkedCount > 0 && (
+            <div className="mb-3">
+              <div className="flex items-baseline justify-between text-xs">
+                <span className="text-neutral-500">
+                  {linkedCount} linked · <span className="font-semibold text-neutral-800 dark:text-neutral-200">{formatCompactINR(linkedValue)}</span>
+                  {linkedSip > 0 && <> · {formatCompactINR(linkedSip)}/month</>}
+                </span>
+                {targetNum > 0 && (
+                  <span className="font-bold text-primary-600 dark:text-primary-400">
+                    {Math.floor((linkedValue / targetNum) * 100)}% of target
+                  </span>
+                )}
+              </div>
+              {targetNum > 0 && (
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
+                  <div className="h-full rounded-full bg-primary-500 transition-[width] duration-500" style={{ width: `${Math.min(100, (linkedValue / targetNum) * 100)}%` }} />
+                </div>
+              )}
+            </div>
+          )}
+          <Button type="submit" isLoading={loading} className="w-full">
+            {goalToEdit ? "Save changes" : "Create goal"}
+          </Button>
+        </div>
       </form>
     </Modal>
   );
 }
+
+const PRESETS = [
+  { name: "Emergency fund", icon: "emergency" },
+  { name: "Retirement", icon: "retirement" },
+  { name: "Child's education", icon: "education" },
+  { name: "Dream home", icon: "home" },
+  { name: "New car", icon: "car" },
+  { name: "Vacation", icon: "travel" },
+  { name: "Wedding", icon: "wedding" },
+];

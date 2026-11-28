@@ -1,5 +1,5 @@
-"use strict";
-import { useState } from "react";
+"use client";
+import { useEffect, useRef, useState } from "react";
 import {
   Target,
   Home,
@@ -8,14 +8,18 @@ import {
   Car,
   Umbrella,
   AlertTriangle,
-  CheckCircle,
-  Briefcase,
-  MoreVertical,
+  CheckCircle2,
+  PiggyBank,
+  MoreHorizontal,
   Pencil,
   Trash2,
+  Users,
+  CalendarClock,
+  ShieldCheck,
+  Heart,
 } from "lucide-react";
-import Card from "../ui/Card";
 import PrivacyMask from "../ui/PrivacyMask";
+import { formatCompactINR } from "@/lib/utils";
 
 interface GoalCardProps {
   goal: {
@@ -40,271 +44,319 @@ interface GoalCardProps {
       symbol: string;
       current_value?: number;
     }[];
+    linked_fixed_incomes?: {
+      name: string;
+      current_value?: number;
+    }[];
   };
   onEdit: () => void;
   onDelete: () => void;
 }
 
-const getIcon = (iconName?: string) => {
-  switch (iconName) {
-    case "home":
-      return <Home className="text-blue-500" />;
-    case "education":
-      return <GraduationCap className="text-purple-500" />;
-    case "travel":
-      return <Plane className="text-sky-500" />;
-    case "car":
-      return <Car className="text-red-500" />;
-    case "retirement":
-      return <Umbrella className="text-emerald-500" />;
-    default:
-      return <Target className="text-primary-500" />;
-  }
+/** Shared with CreateGoalModal's icon picker. Keys are stored on the goal. */
+export const GOAL_ICONS: Record<string, { icon: typeof Target; tint: string; label: string }> = {
+  target: { icon: Target, tint: "bg-primary-500/10 text-primary-600 dark:text-primary-400", label: "General" },
+  emergency: { icon: ShieldCheck, tint: "bg-teal-500/10 text-teal-600 dark:text-teal-400", label: "Safety" },
+  home: { icon: Home, tint: "bg-blue-500/10 text-blue-600 dark:text-blue-400", label: "Home" },
+  education: { icon: GraduationCap, tint: "bg-violet-500/10 text-violet-600 dark:text-violet-400", label: "Education" },
+  retirement: { icon: Umbrella, tint: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", label: "Retirement" },
+  travel: { icon: Plane, tint: "bg-sky-500/10 text-sky-600 dark:text-sky-400", label: "Travel" },
+  car: { icon: Car, tint: "bg-rose-500/10 text-rose-600 dark:text-rose-400", label: "Car" },
+  wedding: { icon: Heart, tint: "bg-pink-500/10 text-pink-600 dark:text-pink-400", label: "Wedding" },
 };
+const DEFAULT_ICON = GOAL_ICONS.target;
+
+const ASSET_DOT = { mf: "bg-indigo-500", stock: "bg-amber-500", fi: "bg-emerald-500" } as const;
+const MAX_CHIPS = 4;
 
 export default function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
-  const hasTarget = goal.target_amount !== null && goal.target_amount !== undefined && goal.target_amount > 0;
-  const hasTargetYear = goal.target_year !== null && goal.target_year !== undefined && goal.target_year > 0;
-  const isShortfall = hasTarget && goal.shortfall > 0;
-  const [showMenu, setShowMenu] = useState(false);
+  const target = goal.target_amount && goal.target_amount > 0 ? goal.target_amount : null;
+  const targetYear = goal.target_year && goal.target_year > 0 ? goal.target_year : null;
+  const yearsLeft = targetYear ? targetYear - new Date().getFullYear() : null;
+  const { icon: Icon, tint } = GOAL_ICONS[goal.icon ?? ""] ?? DEFAULT_ICON;
+
+  const savedPct = target ? Math.min(100, Math.max(0, goal.achieved_percentage)) : 0;
+  const projected = goal.projected_value || goal.current_value;
+  const projectedPct = target ? Math.min(100, (projected / target) * 100) : 0;
+  const reached = !!target && goal.current_value >= target;
+  // Without a target year the backend has nothing to project, so the gap is not a "shortfall".
+  const shortfall = !!target && !!targetYear && !reached && goal.shortfall > 0;
+  // Round the suggestion up to the next ₹500 so it reads like a real SIP amount.
+  const sipIncrease = Math.ceil((goal.sip_increase_needed || 0) / 500) * 500;
+
+  const assets = [
+    ...goal.linked_schemes.map((s) => ({ name: s.scheme_name.split(" - ")[0], value: s.current_value, kind: "mf" as const })),
+    ...(goal.linked_equities ?? []).map((e) => ({ name: e.symbol, value: e.current_value, kind: "stock" as const })),
+    ...(goal.linked_fixed_incomes ?? []).map((f) => ({ name: f.name, value: f.current_value, kind: "fi" as const })),
+  ];
+  const [showAllAssets, setShowAllAssets] = useState(false);
+  const shownAssets = showAllAssets ? assets : assets.slice(0, MAX_CHIPS);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const status = !target
+    ? {
+        tone: "neutral",
+        Icon: PiggyBank,
+        title: "Savings bucket",
+        body: goal.monthly_contribution > 0 ? "No fixed target. Your SIP keeps it growing." : "No fixed target. Add money whenever you like.",
+      }
+    : reached
+    ? { tone: "good", Icon: CheckCircle2, title: "Goal reached", body: "You already have the full target amount." }
+    : !targetYear
+    ? { tone: "neutral", Icon: Target, title: "In progress", body: "Add a target year to see if you are on track." }
+    : shortfall
+    ? {
+        tone: "warn",
+        Icon: AlertTriangle,
+        title: "Falling short",
+        body: null,
+      }
+    : { tone: "good", Icon: CheckCircle2, title: "On track", body: targetYear ? `Expected to reach the target by ${targetYear}.` : "Your linked investments cover this goal." };
+
+  const toneClass = {
+    neutral: "bg-neutral-50 dark:bg-white/[0.04] text-neutral-700 dark:text-neutral-200 [&_svg]:text-primary-500",
+    good: "bg-emerald-500/[0.08] text-emerald-800 dark:text-emerald-300 [&_svg]:text-emerald-500",
+    warn: "bg-amber-500/[0.10] text-amber-900 dark:text-amber-200 [&_svg]:text-amber-500",
+  }[status.tone as "neutral" | "good" | "warn"];
 
   return (
-    <Card className="p-5 border border-neutral-200 dark:border-white/5 relative group">
+    <article className="relative flex flex-col gap-4 rounded-2xl border border-neutral-200/80 dark:border-white/[0.07] bg-white dark:bg-[#151A23] p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
       {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-neutral-100 dark:bg-white/10 rounded-xl">
-            {getIcon(goal.icon)}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-bold text-lg text-neutral-900 dark:text-white">
-                {goal.name}
-              </h3>
-              {goal.goal_type && (
-                <span className={`text-[9px] tracking-wider px-1.5 py-0.5 rounded-md font-bold uppercase border ${
-                  goal.goal_type === "FAMILY"
-                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
-                    : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
-                }`}>
-                  {goal.goal_type === "FAMILY" ? "Family" : "Personal"}
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
-              {hasTarget && hasTargetYear ? (
-                <>
-                  Target: <PrivacyMask>₹{goal.target_amount!.toLocaleString("en-IN")}</PrivacyMask> by {goal.target_year}
-                </>
-              ) : hasTarget ? (
-                <>
-                  Target: <PrivacyMask>₹{goal.target_amount!.toLocaleString("en-IN")}</PrivacyMask> • Open Timeline
-                </>
-              ) : hasTargetYear ? (
-                <>
-                  Target Year: {goal.target_year} • Open Target
-                </>
-              ) : (
-                "Savings Bucket • Flexible Growth"
-              )}
-            </p>
-          </div>
+      <header className="flex items-start gap-3">
+        <div className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center ${tint}`}>
+          <Icon size={22} />
         </div>
-
-        <div className="flex items-start gap-2">
-          {/* Achieved Stats */}
-          <div className="text-right pt-1">
-            <p className="text-[10px] text-neutral-500 font-medium uppercase tracking-wide">
-              {hasTarget ? "Achieved" : "Status"}
-            </p>
-            <p className="font-bold text-xl text-primary-600 dark:text-primary-400 leading-none mt-0.5">
-              {hasTarget ? `${goal.achieved_percentage.toFixed(0)}%` : "Active"}
-            </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <h3 className="truncate text-base font-bold text-neutral-900 dark:text-white">{goal.name}</h3>
+            {goal.goal_type === "FAMILY" && (
+              <span title="Family goal" className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                <Users size={10} /> Family
+              </span>
+            )}
           </div>
-
-          {/* Menu Trigger */}
-          <div className="relative">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowMenu(!showMenu);
-              }}
-              className="p-1 -mt-1 -mr-2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 rounded-lg hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors">
-              <MoreVertical size={18} />
-            </button>
-
-            {showMenu && (
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+            {target ? (
               <>
-                <div
-                  className="fixed inset-0 z-10 cursor-default"
-                  onClick={() => setShowMenu(false)}
-                />
-                <div className="absolute right-0 top-8 z-20 w-32 bg-white dark:bg-black/90 border border-neutral-200 dark:border-white/10 rounded-xl shadow-lg overflow-hidden py-1 animate-in fade-in zoom-in-95 duration-200">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowMenu(false);
-                      onEdit();
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-sm hover:bg-neutral-50 dark:hover:bg-white/10 flex items-center gap-2 text-neutral-700 dark:text-neutral-200">
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowMenu(false);
-                      onDelete();
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2 text-red-600 dark:text-red-400">
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
+                Target <PrivacyMask className="font-semibold text-neutral-700 dark:text-neutral-300">{formatCompactINR(target)}</PrivacyMask>
+              </>
+            ) : (
+              "No fixed target"
+            )}
+            {targetYear && (
+              <>
+                <span aria-hidden>·</span>
+                <CalendarClock size={12} className="shrink-0" />
+                {yearsLeft !== null && yearsLeft > 0
+                  ? `${targetYear} (${yearsLeft} yr${yearsLeft === 1 ? "" : "s"} left)`
+                  : targetYear}
               </>
             )}
+          </p>
+        </div>
+
+        <div ref={menuRef} className="relative -mr-1.5 -mt-1">
+          <button
+            type="button"
+            aria-label={`Options for ${goal.name}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen((o) => !o);
+            }}
+            className="h-9 w-9 inline-flex items-center justify-center rounded-xl text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
+          >
+            <MoreHorizontal size={18} />
+          </button>
+          {menuOpen && (
+            <div
+              role="menu"
+              onClick={(e) => e.stopPropagation()}
+              className="absolute right-0 top-10 z-20 w-36 overflow-hidden rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-[#1A1F2B] py-1 shadow-xl animate-in fade-in zoom-in-95 duration-150"
+            >
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onEdit();
+                }}
+                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-white/10"
+              >
+                <Pencil size={14} /> Edit goal
+              </button>
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDelete();
+                }}
+                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
+              >
+                <Trash2 size={14} /> Delete
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Saved amount + progress */}
+      <div>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Saved so far</p>
+            <p className="text-2xl font-extrabold tabular-nums tracking-tight text-neutral-900 dark:text-white">
+              <PrivacyMask>{formatCompactINR(goal.current_value)}</PrivacyMask>
+            </p>
           </div>
+          {target && (
+            <p className="pb-1 text-2xl font-extrabold tabular-nums text-primary-600 dark:text-primary-400">
+              {Math.floor(goal.achieved_percentage)}%
+            </p>
+          )}
         </div>
+
+        {target ? (
+          <>
+            <div
+              className="relative mt-2 h-2.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10"
+              role="progressbar"
+              aria-label={`${goal.name} progress`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(savedPct)}
+            >
+              {/* Projected (lighter) sits behind saved (solid). */}
+              <div
+                className={`absolute inset-y-0 left-0 rounded-full ${shortfall ? "bg-amber-400/40" : "bg-emerald-400/40"}`}
+                style={{ width: `${projectedPct}%` }}
+              />
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-primary-500 transition-[width] duration-700"
+                style={{ width: `${savedPct}%` }}
+              />
+            </div>
+            {targetYear && !reached && (
+              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-primary-500" /> Saved
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className={`h-2 w-2 rounded-full ${shortfall ? "bg-amber-400/70" : "bg-emerald-400/70"}`} />
+                  Expected by {targetYear}: <PrivacyMask>{formatCompactINR(projected)}</PrivacyMask>
+                </span>
+              </div>
+            )}
+          </>
+        ) : null}
       </div>
 
-      {/* Progress Bar */}
-      <div className="h-2.5 w-full bg-neutral-100 dark:bg-white/10 rounded-full mb-6 overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-1000 ${
-            hasTarget ? "bg-primary-500" : "bg-gradient-to-r from-primary-500 to-emerald-400"
-          }`}
-          style={{ width: hasTarget ? `${Math.min(100, goal.achieved_percentage)}%` : "100%" }}
-        />
-      </div>
+      {/* Key numbers */}
+      <dl className="grid grid-cols-2 divide-x divide-neutral-100 dark:divide-white/[0.07] rounded-xl bg-neutral-50 dark:bg-white/[0.03] py-2.5">
+        <div className="px-3">
+          <dt className="text-[11px] text-neutral-500 dark:text-neutral-400">Monthly SIP</dt>
+          <dd className="font-bold tabular-nums text-neutral-900 dark:text-white">
+            {goal.monthly_contribution > 0 ? <PrivacyMask>{formatCompactINR(goal.monthly_contribution)}</PrivacyMask> : <span className="text-neutral-400">None</span>}
+          </dd>
+        </div>
+        <div className="px-3">
+          <dt className="text-[11px] text-neutral-500 dark:text-neutral-400">{target ? "Still needed" : "Expected value"}</dt>
+          <dd className="font-bold tabular-nums text-neutral-900 dark:text-white">
+            <PrivacyMask>{formatCompactINR(target ? Math.max(0, target - goal.current_value) : projected)}</PrivacyMask>
+          </dd>
+        </div>
+      </dl>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
-        <div className="p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-neutral-100 dark:border-white/5">
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">
-            Current Corpus
-          </p>
-          <p className="font-bold text-neutral-900 dark:text-white tabular-nums">
-            <PrivacyMask>
-              ₹{Math.round(goal.current_value).toLocaleString("en-IN")}
-            </PrivacyMask>
-          </p>
-        </div>
-        <div className="p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-neutral-100 dark:border-white/5">
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">
-            Monthly SIP
-          </p>
-          <p className="font-bold text-neutral-900 dark:text-white tabular-nums">
-            <PrivacyMask>
-              ₹{Math.round(goal.monthly_contribution).toLocaleString("en-IN")}
-            </PrivacyMask>
-          </p>
-        </div>
-        <div className="p-3 bg-primary-50/50 dark:bg-primary-500/10 rounded-xl border border-primary-200/50 dark:border-primary-500/20 col-span-2 sm:col-span-1 flex flex-col justify-between">
-          <p className="text-xs text-primary-700 dark:text-primary-300 font-semibold mb-1 flex items-center justify-between">
-            <span>Predicted Corpus</span>
-            {hasTargetYear && (
-              <span className="text-[10px] text-primary-500 font-bold bg-primary-100/60 dark:bg-primary-500/20 px-1.5 py-0.2 rounded">
-                by {goal.target_year}
-              </span>
+      {/* Status */}
+      <div className={`flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm ${toneClass}`}>
+        <status.Icon size={17} className="mt-0.5 shrink-0" />
+        <div className="min-w-0">
+          <p className="font-semibold">
+            {status.title}
+            {shortfall && (
+              <>
+                {" "}by <PrivacyMask>{formatCompactINR(goal.shortfall)}</PrivacyMask>
+              </>
             )}
           </p>
-          <p className="font-extrabold text-primary-700 dark:text-primary-300 tabular-nums text-base">
-            <PrivacyMask>
-              ₹{Math.round(goal.projected_value || goal.current_value).toLocaleString("en-IN")}
-            </PrivacyMask>
+          <p className="mt-0.5 text-xs opacity-80">
+            {shortfall ? (
+              sipIncrease > 0 ? (
+                <>
+                  Add about <PrivacyMask className="font-semibold">{formatCompactINR(sipIncrease)}/month</PrivacyMask> to your SIP to reach it by {targetYear}.
+                </>
+              ) : (
+                "Link more investments or extend the target year."
+              )
+            ) : (
+              status.body
+            )}
           </p>
         </div>
       </div>
 
-      {/* Insight / Suggestion */}
-      {!hasTarget ? (
-        <div className="mb-5 p-3.5 bg-primary-50/50 dark:bg-primary-500/10 border border-primary-100 dark:border-primary-500/20 rounded-xl flex items-start gap-3">
-          <CheckCircle className="text-primary-500 shrink-0 mt-0.5" size={18} />
-          <div>
-            <p className="text-sm font-semibold text-primary-700 dark:text-primary-300">
-              Savings Bucket Active
-            </p>
-            <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1">
-              Currently holding <strong>₹{goal.current_value.toLocaleString("en-IN")}</strong>
-              {goal.monthly_contribution > 0 ? ` with ₹${goal.monthly_contribution.toLocaleString("en-IN")}/month allocated SIP.` : "."}
-            </p>
-          </div>
-        </div>
-      ) : isShortfall ? (
-        <div className="mb-5 p-3.5 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl flex items-start gap-3">
-          <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={18} />
-          <div>
-            <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-              Projected Shortfall:{" "}
-              <PrivacyMask>
-                ₹{goal.shortfall.toLocaleString("en-IN")}
-              </PrivacyMask>
-            </p>
-            {goal.sip_increase_needed > 0 && (
-              <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                Recommendation: Increase monthly SIP by{" "}
-                <strong>
-                  ₹{Math.ceil(goal.sip_increase_needed / 500) * 500}
-                </strong>{" "}
-                (approx) to reach goal on time.
-              </p>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="mb-5 p-3.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20 rounded-xl flex items-start gap-3">
-          <CheckCircle className="text-emerald-500 shrink-0 mt-0.5" size={18} />
-          <div>
-            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-              On Track!
-            </p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
-              Your current investments are sufficient to reach this goal.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Linked Assets */}
-      {(goal.linked_schemes.length > 0 || (goal.linked_equities && goal.linked_equities.length > 0)) && (
-        <div className="pt-4 border-t border-neutral-100 dark:border-white/5">
-          <div className="flex items-center gap-2 mb-2">
-            <Briefcase size={14} className="text-neutral-400" />
-            <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Funded By ({goal.linked_schemes.length + (goal.linked_equities?.length || 0)} Assets)
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {goal.linked_schemes.map((s, i) => (
+      {/* Funded by */}
+      <div className="mt-auto">
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+          Funded by {assets.length > 0 && <span className="normal-case tracking-normal">({assets.length})</span>}
+        </p>
+        {assets.length === 0 ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit();
+            }}
+            className="w-full rounded-xl border border-dashed border-neutral-200 dark:border-white/10 px-3 py-2 text-left text-xs text-neutral-500 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+          >
+            Nothing linked yet. Link funds, stocks or FDs to track progress.
+          </button>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {shownAssets.map((a, i) => (
               <span
-                key={`scheme-${i}`}
-                className="inline-flex items-center px-2 py-1 rounded-md bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-xs text-neutral-600 dark:text-neutral-300">
-                <span className="font-medium text-neutral-800 dark:text-neutral-200">{s.scheme_name.split(" - ")[0]}</span>
-                {s.current_value !== undefined && s.current_value !== null && (
-                  <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    • ₹{Math.round(s.current_value).toLocaleString("en-IN")}
-                  </span>
-                )}
-                {s.contribution > 0 && (
-                  <span className="ml-1 text-neutral-400">
-                    • ₹{s.contribution}/m
-                  </span>
+                key={`${a.kind}-${i}`}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-2 py-1 text-xs text-neutral-700 dark:text-neutral-300"
+              >
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${ASSET_DOT[a.kind]}`} aria-hidden />
+                <span className="truncate font-medium">{a.name}</span>
+                {a.value !== undefined && a.value !== null && (
+                  <PrivacyMask className="shrink-0 text-neutral-400">{formatCompactINR(a.value)}</PrivacyMask>
                 )}
               </span>
             ))}
-            {goal.linked_equities?.map((e, i) => (
-              <span
-                key={`eq-${i}`}
-                className="inline-flex items-center px-2 py-1 rounded-md bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-xs text-neutral-600 dark:text-neutral-300">
-                <span className="font-medium text-neutral-800 dark:text-neutral-200">{e.symbol}</span>
-                {e.current_value !== undefined && e.current_value !== null && (
-                  <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    • ₹{Math.round(e.current_value).toLocaleString("en-IN")}
-                  </span>
-                )}
-              </span>
-            ))}
+            {assets.length > MAX_CHIPS && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowAllAssets((s) => !s);
+                }}
+                className="rounded-lg px-2 py-1 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:bg-primary-500/10"
+              >
+                {showAllAssets ? "Show less" : `+${assets.length - MAX_CHIPS} more`}
+              </button>
+            )}
           </div>
-        </div>
-      )}
-    </Card>
+        )}
+      </div>
+    </article>
   );
 }

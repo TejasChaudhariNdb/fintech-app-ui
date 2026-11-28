@@ -35,6 +35,7 @@ import { api } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { useRouter } from "next/navigation";
 import { useProfile } from "@/context/ProfileContext";
+import Select from "@/components/ui/Select";
 
 interface OnboardingWizardProps {
   userProfile?: any;
@@ -1384,7 +1385,7 @@ export default function OnboardingWizard({
                 <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">
                   Import Into Profile
                 </label>
-                <select
+                <Select
                   value={selectedProfileId}
                   onChange={(e) => setSelectedProfileId(e.target.value)}
                   required
@@ -1397,7 +1398,7 @@ export default function OnboardingWizard({
                       {p.name} ({p.relation}){p.pan ? ` • ${p.pan}` : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>

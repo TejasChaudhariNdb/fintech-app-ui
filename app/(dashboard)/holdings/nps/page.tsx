@@ -12,6 +12,7 @@ import Modal from "@/components/ui/Modal";
 import DatePicker from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
+import Select from "@/components/ui/Select";
 
 type SchemeCode = "E" | "C" | "G" | "A";
 const SCHEMES: { code: SchemeCode; name: string }[] = [
@@ -339,9 +340,9 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
         {profiles.length > 1 && (
           <div>
             <label className={LABEL}>For</label>
-            <select value={profileId} onChange={(e) => setProfileId(e.target.value)} className={INPUT}>
+            <Select value={profileId} onChange={(e) => setProfileId(e.target.value)} className={INPUT}>
               {profiles.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.relation})</option>)}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -354,10 +355,10 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={LABEL}>Tier</label>
-            <select value={tier} onChange={(e) => setTier(e.target.value)} className={INPUT}>
+            <Select value={tier} onChange={(e) => setTier(e.target.value)} className={INPUT}>
               <option value="TIER_1">Tier I</option>
               <option value="TIER_2">Tier II</option>
-            </select>
+            </Select>
           </div>
           <div>
             <label className={LABEL}>First contribution</label>
@@ -372,9 +373,9 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
           </div>
           <div>
             <label className={LABEL}>Paid</label>
-            <select value={frequency} onChange={(e) => setFrequency(e.target.value)} className={INPUT}>
+            <Select value={frequency} onChange={(e) => setFrequency(e.target.value)} className={INPUT}>
               {FREQUENCIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-            </select>
+            </Select>
           </div>
         </div>
         <div>
@@ -412,10 +413,10 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
             </div>
             <div>
               <label className={LABEL}>Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT}>
+              <Select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT}>
                 <option value="ACTIVE">Active</option>
                 <option value="CLOSED">Closed</option>
-              </select>
+              </Select>
             </div>
           </div>
         </details>
