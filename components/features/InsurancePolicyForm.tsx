@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString, toDateString } from "@/components/ui/DatePicker";
 
 import React, { useState, useEffect } from "react";
 import { useProfile } from "@/context/ProfileContext";
@@ -11,6 +11,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface InsurancePolicyFormData {
   id?: number;
@@ -87,19 +88,19 @@ export default function InsurancePolicyForm({
     initialData?.premium_frequency || "ANNUAL"
   );
   const [startDate, setStartDate] = useState<string>(
-    initialData?.policy_start_date || new Date().toISOString().split("T")[0]
+    initialData?.policy_start_date || todayString()
   );
   const [endDate, setEndDate] = useState<string>(() => {
     if (initialData?.policy_end_date) return initialData.policy_end_date;
     const d = new Date();
     d.setFullYear(d.getFullYear() + 30);
-    return d.toISOString().split("T")[0];
+    return toDateString(d);
   });
   const [nextDueDate, setNextDueDate] = useState<string>(() => {
     if (initialData?.next_premium_due_date) return initialData.next_premium_due_date;
     const d = new Date();
     d.setFullYear(d.getFullYear() + 1);
-    return d.toISOString().split("T")[0];
+    return toDateString(d);
   });
   const [nominee, setNominee] = useState<string>(
     initialData?.nominee_name || ""
@@ -330,6 +331,7 @@ export default function InsurancePolicyForm({
               className={`${INPUT} pl-7 tabular-nums`}
             />
           </div>
+          <AmountHint value={premiumStr} />
         </div>
         <div>
           <label className={LABEL}>Paid</label>
@@ -399,6 +401,7 @@ export default function InsurancePolicyForm({
                 onChange={(e) => setPaidOverrideStr(e.target.value)}
                 className={`${INPUT} tabular-nums`}
               />
+              <AmountHint value={paidOverrideStr} />
               <p className="text-[10px] text-neutral-400 mt-1">Only if premiums changed or you made top-ups</p>
             </div>
           )}

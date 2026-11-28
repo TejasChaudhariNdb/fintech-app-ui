@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 import GoldWeightInput from "@/components/features/GoldWeightInput";
 import GoldCategoryIcon from "@/components/features/GoldCategoryIcon";
 
@@ -14,6 +14,7 @@ import {
   isPure24KCategory,
 } from "@/lib/goldCategories";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface GoldHoldingFormData {
   id?: number;
@@ -76,7 +77,7 @@ export default function GoldForm({
     initialData?.making_charges !== undefined ? String(initialData.making_charges) : "0"
   );
   const [purchaseDate, setPurchaseDate] = useState<string>(
-    initialData?.purchase_date || new Date().toISOString().split("T")[0]
+    initialData?.purchase_date || todayString()
   );
   const [notes, setNotes] = useState<string>(initialData?.notes || "");
   const [selectedProfileId, setSelectedProfileId] = useState<string>(() => {
@@ -448,6 +449,7 @@ export default function GoldForm({
               className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-2xl pl-8 pr-4 py-3 text-base font-bold text-neutral-900 dark:text-white outline-none transition-all tabular-nums placeholder:text-neutral-300 dark:placeholder:text-neutral-600"
             />
           </div>
+          <AmountHint value={priceStr} />
         </div>
 
         {!isPure24K && (
@@ -474,6 +476,7 @@ export default function GoldForm({
               className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-2xl pl-8 pr-4 py-3 text-base font-bold text-neutral-900 dark:text-white outline-none transition-all tabular-nums placeholder:text-neutral-300 dark:placeholder:text-neutral-600"
             />
           </div>
+          <AmountHint value={makingChargesStr} />
         </div>
         )}
       </div>

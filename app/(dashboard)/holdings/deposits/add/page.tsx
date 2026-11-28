@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, Building2, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import FixedIncomeForm, { FixedIncomeFormData } from "@/components/features/FixedIncomeForm";
 
@@ -35,32 +35,21 @@ export default function AddDepositPage() {
         </Link>
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white tracking-tight">
-            Add Fixed Income / Deposit
+            Add deposit
           </h1>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Log Bank FDs, Corporate FDs, Post Office schemes, RBI Bonds, Tax-Free Bonds, PPF, or RDs
+            FD, RD, PPF, EPF, Post Office schemes or bonds
           </p>
         </div>
       </div>
 
-      {/* ── TRUST & TAX HIGHLIGHT BANNER ── */}
-      <div className="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/20 rounded-2xl p-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <ShieldCheck size={18} />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-neutral-900 dark:text-white flex items-center gap-1.5">
-              <span>DICGC Insured &amp; Sovereign Backed</span>
-              <span className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.2 rounded font-semibold">
-                Safe
-              </span>
-            </div>
-            <div className="text-[11px] text-neutral-500">
-              Indian bank deposits insured up to ₹5 Lakh by RBI DICGC. Quarterly compounding calculated automatically.
-            </div>
-          </div>
-        </div>
+      {/* Factual note: only bank deposits are DICGC-insured; corporate FDs, NCDs and corporate bonds are not. */}
+      <div className="flex items-start gap-2.5 rounded-2xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.03] p-3.5">
+        <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+          Bank FDs and RDs are insured by DICGC up to ₹5 lakh per bank. PPF, Post Office schemes and RBI bonds are backed by the government.
+          Corporate FDs, NCDs and corporate bonds are <span className="font-semibold">not insured</span>.
+        </p>
       </div>
 
       {/* ── FORM CONTAINER CARD ── */}

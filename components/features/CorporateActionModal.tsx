@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
+import AmountHint from "@/components/ui/AmountHint";
 
 interface CorporateActionModalProps {
   isOpen: boolean;
@@ -48,7 +49,7 @@ export default function CorporateActionModal({
   // BUG-091 demerger fields
   const [newSymbol, setNewSymbol] = useState("");
   const [costPercent, setCostPercent] = useState("");
-  const [actionDate, setActionDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [actionDate, setActionDate] = useState(() => todayString());
   const [quantity, setQuantity] = useState("");
   const [price, setPrice] = useState("0");
   const [ratio, setRatio] = useState("1:2");
@@ -366,6 +367,7 @@ export default function CorporateActionModal({
                 onChange={(e) => setPrice(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-neutral-50 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-neutral-900 dark:text-white outline-none focus:border-cyan-500"
               />
+              <AmountHint value={price} />
             </div>
           )}
 

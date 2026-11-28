@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { toDateString } from "@/components/ui/DatePicker";
 
 import React, { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
@@ -7,6 +7,7 @@ import PrivacyMask from "@/components/ui/PrivacyMask";
 import { api } from "@/lib/api";
 import { ChevronDown, Loader2 } from "lucide-react";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 // BUG-030: home loan for one property. The loan is optional. Figures come from the backend.
 // Real estate feedback (2026-11-13): overview in plain words, amortization schedule, foreclosure fee.
@@ -172,6 +173,7 @@ function MonthEditor({
         </button>
       </div>
       {showCustom && (
+        <>
         <div className="flex gap-1.5">
           <input
             type="number"
@@ -191,6 +193,8 @@ function MonthEditor({
             Save
           </button>
         </div>
+        <AmountHint value={custom} />
+        </>
       )}
       <p className="text-[11px] text-neutral-400">
         {showCustom ? "Paid more? The extra reduces your loan. Paid less? The rest stays on the loan." : "Missed EMIs add that month's interest to the loan."}
@@ -273,6 +277,7 @@ function BulkMonths({
         <button type="button" className={opt(what === "RESET")} onClick={() => setWhat("RESET")}>Back to schedule</button>
       </div>
       {what === "AMOUNT" && (
+        <>
         <input
           type="number"
           inputMode="numeric"
@@ -281,6 +286,8 @@ function BulkMonths({
           placeholder="EMI paid each month (₹)"
           className="w-full rounded-lg border border-neutral-200 dark:border-white/10 bg-transparent px-2.5 py-1.5 text-xs"
         />
+        <AmountHint value={amount} />
+        </>
       )}
       {err && <p className="text-xs text-rose-600">{err}</p>}
       <div className="flex items-center justify-between">
@@ -393,6 +400,7 @@ function RatesView({ holdingId, loan, onChanged }: { holdingId: number; loan: Pr
                 <label className="text-[11px] text-neutral-500">
                   New EMI
                   <input type="number" inputMode="numeric" placeholder="same" value={r.new_emi} onChange={(e) => update(r.key, "new_emi", e.target.value)} className={field} />
+                  <AmountHint value={r.new_emi} />
                 </label>
                 <button type="button" onClick={() => setRows((list) => list.filter((x) => x.key !== r.key))} className="mb-1 p-1.5 text-neutral-400 hover:text-rose-600" aria-label="Remove rate change">
                   ✕
@@ -453,7 +461,7 @@ function ScheduleView({ holdingId, onChanged }: { holdingId: number; onChanged: 
   const nextMonthIso = (() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 1);
-    return d.toISOString().slice(0, 10);
+    return toDateString(d);
   })();
 
   return (
@@ -875,11 +883,13 @@ export default function PropertyLoanModal({
                     onChange={(e) => { setEmiInput(e.target.value); applyEmi(e.target.value, rate, tenureYears); }}
                     className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm"
                   />
+                  <AmountHint value={emiInput} />
                 </div>
               ) : (
                 <div>
                   <label className="block text-xs font-semibold mb-1">Loan amount (₹) *</label>
                   <input type="number" inputMode="numeric" value={principal} onChange={(e) => setPrincipal(e.target.value)} className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm" />
+                  <AmountHint value={principal} />
                 </div>
               )}
               <div>
@@ -929,6 +939,7 @@ export default function PropertyLoanModal({
                       placeholder="From your loan statement"
                       className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm"
                     />
+                    <AmountHint value={bankEmi} />
                     <p className="text-[11px] text-neutral-500 mt-1">Every month uses this EMI. The loan may end a little earlier or later.</p>
                   </div>
                 )}
@@ -943,6 +954,7 @@ export default function PropertyLoanModal({
             <div>
               <label className="block text-xs font-semibold mb-1">Loan left today (optional)</label>
               <input type="number" inputMode="numeric" value={outstanding} onChange={(e) => setOutstanding(e.target.value)} placeholder="From your bank statement" className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm" />
+              <AmountHint value={outstanding} />
               <p className="text-[11px] text-neutral-400 mt-1">Leave empty to use the schedule. Enter it if you made prepayments or the rate changed.</p>
             </div>
             <div>

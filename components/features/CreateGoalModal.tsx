@@ -9,6 +9,7 @@ import { useProfile } from "@/context/ProfileContext";
 import { GOAL_ICONS } from "./GoalCard";
 import { formatCompactINR } from "@/lib/utils";
 import Select from "@/components/ui/Select";
+import { formatAmountHint } from "@/components/ui/AmountHint";
 
 interface CreateGoalModalProps {
   isOpen: boolean;
@@ -576,7 +577,7 @@ export default function CreateGoalModal({
                 value={formData.target_amount}
                 onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })}
               />
-              <p className="ml-1 mt-1 h-4 text-xs text-neutral-500">{targetNum > 0 ? formatCompactINR(targetNum) : ""}</p>
+              <p className="ml-1 mt-1 h-4 text-xs text-neutral-500">{formatAmountHint(targetNum) ?? ""}</p>
             </div>
             <div>
               <Input

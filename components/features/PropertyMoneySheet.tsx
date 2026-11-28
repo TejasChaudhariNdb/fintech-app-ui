@@ -36,6 +36,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import AmountHint from "@/components/ui/AmountHint";
 
 export type MoneySheetMode = "RENT" | "EXPENSE" | "HISTORY";
 
@@ -717,7 +718,10 @@ export default function PropertyMoneySheet({
                         <div key={t.id} className="px-3 py-2 space-y-2 bg-indigo-500/5">
                           <div className="text-xs font-semibold text-neutral-900 dark:text-white">Edit {LABELS[t.transaction_type] ?? t.type_label}</div>
                           <div className="grid grid-cols-2 gap-2">
+                            <div>
                             <input type="number" inputMode="numeric" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className={inputCls} aria-label="Amount" />
+                            <AmountHint value={editAmount} />
+                            </div>
                             <DatePicker value={editDate} onChange={setEditDate} className={inputCls} />
                           </div>
                           <SubPicker value={editSub} onChange={setEditSub} options={subOptions(t.transaction_type)} listId={`subs-edit-${t.id}`} />
@@ -825,6 +829,7 @@ export default function PropertyMoneySheet({
                       Delete
                     </button>
                   </div>
+                  <AmountHint value={bulkAmount} />
                 </div>
               )}
               {txs.some((t) => t.transaction_type === "HOME_LOAN_EMI") && property.has_loan && (
@@ -872,6 +877,7 @@ export default function PropertyMoneySheet({
           {/* 2. How much */}
           <Field label={repeat === "ONCE" ? "Amount (₹)" : repeat === "YEARLY" ? "Amount each year (₹)" : "Amount each month (₹)"}>
             <input type="number" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 25000" className={inputCls} autoFocus ref={amountRef} />
+            <AmountHint value={amount} />
           </Field>
 
           {/* 3. How often (an edit is always one entry) */}

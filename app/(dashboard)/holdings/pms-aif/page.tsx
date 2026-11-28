@@ -9,10 +9,11 @@ import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
 import Card from "@/components/ui/Card";
 import Modal from "@/components/ui/Modal";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 type Kind = "PMS" | "AIF";
 interface Flow { flow_date: string; flow_type: "INVEST" | "WITHDRAW"; amount: number }
@@ -58,7 +59,7 @@ const INPUT =
   "w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-neutral-900 dark:text-white outline-none placeholder:text-neutral-400 tabular-nums";
 const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const signed = (v: number) => `${v >= 0 ? "+" : "-"}${inr(Math.abs(v))}`;
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayString();
 
 export default function PmsAifPage() {
   const { activeProfileId } = useProfile();
@@ -379,6 +380,7 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
           <div>
             <label className={LABEL}>{kind === "PMS" ? "Amount invested (₹)" : "First drawdown (₹)"}</label>
             <input type="number" min="0" step="any" inputMode="decimal" value={firstAmount} onChange={(e) => setFirstAmount(e.target.value)} placeholder="50,00,000" className={INPUT} />
+            <AmountHint value={firstAmount} />
           </div>
           <div>
             <label className={LABEL}>Investment date</label>
@@ -390,6 +392,7 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
           <div>
             <label className={LABEL}>Current value (₹)</label>
             <input type="number" min="0" step="any" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="From your statement" className={INPUT} />
+            <AmountHint value={value} />
           </div>
           <div>
             <label className={LABEL}>Value as of</label>
@@ -419,11 +422,14 @@ function AltInvestmentModal({ isOpen, onClose, initial, onSaved }: {
                 <option value="WITHDRAW">{kind === "PMS" ? "Withdrawal" : "Distribution"}</option>
               </Select>
               <DatePicker value={f.flow_date} onChange={(v) => updateFlow(i, { flow_date: v })} className={INPUT} />
+              <div className="col-span-2">
               <div className="col-span-2 flex items-center gap-2">
                 <input type="number" min="0" step="any" inputMode="decimal" aria-label="Amount" placeholder="Amount (₹)" value={f.amount} onChange={(e) => updateFlow(i, { amount: e.target.value })} className={INPUT} />
                 <button type="button" aria-label="Remove entry" onClick={() => setFlows((prev) => prev.filter((_, idx) => idx !== i))} className="p-2 rounded-lg text-neutral-400 hover:text-red-600 shrink-0">
                   <X size={16} />
                 </button>
+              </div>
+              <AmountHint value={f.amount} />
               </div>
             </div>
           ))}
@@ -533,10 +539,12 @@ function GainsModal({ item, onClose, onSaved }: { item: AltInvestment | null; on
             <div>
               <label className={LABEL}>Short-term gain (₹)</label>
               <input type="number" step="any" inputMode="decimal" value={g.stcg} onChange={(e) => update(i, { stcg: e.target.value })} placeholder="0" className={INPUT} />
+              <AmountHint value={g.stcg} />
             </div>
             <div>
               <label className={LABEL}>Long-term gain (₹)</label>
               <input type="number" step="any" inputMode="decimal" value={g.ltcg} onChange={(e) => update(i, { ltcg: e.target.value })} placeholder="0" className={INPUT} />
+              <AmountHint value={g.ltcg} />
             </div>
           </div>
         ))}

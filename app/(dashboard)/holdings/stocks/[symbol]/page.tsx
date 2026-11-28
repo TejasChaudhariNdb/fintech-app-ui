@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -31,6 +31,7 @@ import {
 import { useProfile } from "@/context/ProfileContext";
 import CorporateActionModal from "@/components/features/CorporateActionModal";
 import TradeChargesFields, { EMPTY_CHARGES, chargesFromTx, chargesPayload, type TradeCharges } from "@/components/features/TradeChargesFields";
+import AmountHint from "@/components/ui/AmountHint";
 
 type StockHolding = {
   id: number;
@@ -135,7 +136,7 @@ export default function StockDetailPage() {
     transaction_type: "BUY" as "BUY" | "SELL",
     quantity: "",
     price: "",
-    date: new Date().toISOString().split("T")[0],
+    date: todayString(),
     fees: EMPTY_CHARGES,
   });
   const [toast, setToast] = useState({
@@ -250,7 +251,7 @@ export default function StockDetailPage() {
         transaction_type: "BUY",
         quantity: "",
         price: holding?.current_price ? String(holding.current_price) : "",
-        date: new Date().toISOString().split("T")[0],
+        date: todayString(),
         fees: EMPTY_CHARGES,
       });
       await loadPageData();
@@ -422,7 +423,7 @@ export default function StockDetailPage() {
                   transaction_type: "BUY",
                   quantity: "",
                   price: holding?.current_price ? String(holding.current_price) : "",
-                  date: new Date().toISOString().split("T")[0],
+                  date: todayString(),
                   fees: EMPTY_CHARGES,
                 });
                 setIsAddTxOpen(true);
@@ -941,6 +942,7 @@ export default function StockDetailPage() {
               }
               required
             />
+            <AmountHint value={editingTx.price} />
             <TradeChargesFields value={editingTx.fees} onChange={(fees) => setEditingTx({ ...editingTx, fees })} />
             <DatePicker
               label="Date"
@@ -1018,6 +1020,7 @@ export default function StockDetailPage() {
             }
             required
           />
+          <AmountHint value={newTxForm.price} />
           <TradeChargesFields value={newTxForm.fees} onChange={(fees) => setNewTxForm({ ...newTxForm, fees })} />
           <DatePicker
             label="Transaction Date"

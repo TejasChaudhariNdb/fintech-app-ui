@@ -33,6 +33,7 @@ import MutualFundsZeroState from "@/components/features/MutualFundsZeroState";
 import { useProfile } from "@/context/ProfileContext";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 const COLORS = ["#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6"];
 const SCHEME_CHART_LIMIT = 5;
@@ -1457,6 +1458,7 @@ export default function MutualFundsPage() {
             required
             autoComplete="off"
           />
+          <AmountHint value={editingScheme?.invested} />
           <Button type="submit" className="w-full">
             Update Mutual Fund
           </Button>

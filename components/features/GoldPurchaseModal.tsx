@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Modal from "@/components/ui/Modal";
 import DatePicker from "@/components/ui/DatePicker";
 import GoldWeightInput from "@/components/features/GoldWeightInput";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface GoldPurchaseEdit {
   id: number;
@@ -82,6 +83,7 @@ function PurchaseForm({
             className={`${inputClass} pl-8 tabular-nums font-bold`}
           />
         </div>
+        <AmountHint value={price} />
         {amount > 0 && (
           <p className="text-[11px] text-neutral-500 mt-1.5 tabular-nums">
             Invested ₹{amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
