@@ -502,16 +502,22 @@ export default function NetWorthCard({
         {(() => {
           const showMfCard = Boolean(showMF);
           const showStockCard = Boolean(showStock);
-          const showFiCard = Boolean(showFixedIncome);
-          const showGoldCard = Boolean(showGold);
-          const showReCard = Boolean(showRealEstate);
+          // Empty classes get one compact "add" row below instead of a full ₹0 tile each.
+          const showFiCard = Boolean(showFixedIncome) && (fixedIncomeValue || 0) > 0;
+          const showGoldCard = Boolean(showGold) && (goldValue || 0) > 0;
+          const showReCard = Boolean(showRealEstate) && (realEstateValue || 0) > 0;
+          const addMore = [
+            { show: Boolean(showFixedIncome) && !showFiCard && onAddFD, label: "Fixed income", onClick: onAddFD },
+            { show: Boolean(showGold) && !showGoldCard && onAddGold, label: "Gold", onClick: onAddGold },
+            { show: Boolean(showRealEstate) && !showReCard && onAddRealEstate, label: "Real estate", onClick: onAddRealEstate },
+          ].filter((a) => a.show);
           // Only for users who track a ULIP; everyone else keeps the five cards they had
           const showUlipCard = Boolean(showUlip) && ulipValue > 0;
           const showNpsCard = Boolean(showNps) && npsValue > 0;
           const showAltCard = Boolean(showAlt) && altValue > 0;
 
           const visibleCount = [showMfCard, showStockCard, showFiCard, showGoldCard, showReCard, showUlipCard, showNpsCard, showAltCard].filter(Boolean).length;
-          if (visibleCount === 0) return null;
+          if (visibleCount === 0 && addMore.length === 0) return null;
 
           const gridColsClass =
             visibleCount === 1
@@ -529,6 +535,7 @@ export default function NetWorthCard({
               : "grid-cols-2 md:grid-cols-3 xl:grid-cols-5";
 
           return (
+            <>
             <div className={`grid gap-2.5 sm:gap-3.5 ${gridColsClass}`}>
               {/* Mutual Funds */}
               {showMfCard && (
@@ -844,6 +851,22 @@ export default function NetWorthCard({
                 </div>
               )}
             </div>
+            {addMore.length > 0 && (
+              <div className="mt-2.5 sm:mt-3.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-primary-100/80 mr-0.5">Also track:</span>
+                {addMore.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    onClick={a.onClick || undefined}
+                    className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20 transition-colors"
+                  >
+                    + {a.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            </>
           );
         })()}
       </div>

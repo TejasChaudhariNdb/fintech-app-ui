@@ -3,6 +3,8 @@
 import React from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import Card from "../ui/Card";
+import { formatCompactINR } from "@/lib/utils";
+import PrivacyMask from "@/components/ui/PrivacyMask";
 
 interface AssetAllocationCardProps {
   data: {
@@ -74,16 +76,15 @@ export default function AssetAllocationCard({
                   color: "#fff",
                   fontSize: "12px",
                 }}
-                formatter={(value: any) => `₹${Number(value).toLocaleString()}`}
+                formatter={(value: any) => `₹${Math.round(Number(value)).toLocaleString("en-IN")}`}
               />
             </PieChart>
           </ResponsiveContainer>
           {/* Center Text */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span className="text-xs text-neutral-500 font-medium">Total</span>
-            <span className="text-sm font-bold text-neutral-900 dark:text-white">
-              {/* Just a decorative center, or could show count */}
-              Assets
+            <span className="text-sm font-bold text-neutral-900 dark:text-white tabular-nums">
+              <PrivacyMask>{formatCompactINR(chartData.reduce((sum, d) => sum + (Number(d.value) || 0), 0))}</PrivacyMask>
             </span>
           </div>
         </div>
@@ -106,7 +107,7 @@ export default function AssetAllocationCard({
                   {item.percentage}%
                 </span>
                 <span className="text-xs text-neutral-500 block">
-                  ₹{item.value.toLocaleString("en-IN")}
+                  <PrivacyMask>₹{Math.round(item.value).toLocaleString("en-IN")}</PrivacyMask>
                 </span>
               </div>
             </div>

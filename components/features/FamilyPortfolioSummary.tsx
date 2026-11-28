@@ -261,7 +261,20 @@ function ProfileCard({
           Mobile : 2 clean rows with dedicated badges
           Desktop: 1 spacious row with aligned columns
       */}
-      <button className="w-full text-left p-3.5 sm:p-5 cursor-pointer select-none" onClick={() => setExpanded(!expanded)}>
+      {/* A div, not <button>: the XIRR chips inside are buttons, and buttons can't nest. */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        className="w-full text-left p-3.5 sm:p-5 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-2xl"
+        onClick={() => setExpanded(!expanded)}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            setExpanded(!expanded);
+          }
+        }}
+      >
 
         {/* === MOBILE LAYOUT (hidden on sm+) === */}
         <div className="sm:hidden space-y-2.5">
@@ -400,7 +413,7 @@ function ProfileCard({
 
           <ChevronDown size={18} className={`text-neutral-400 transition-transform duration-200 shrink-0 ${expanded ? "rotate-180" : ""}`} />
         </div>
-      </button>
+      </div>
 
       {/* ── Expanded Detail ── */}
       {expanded && (
