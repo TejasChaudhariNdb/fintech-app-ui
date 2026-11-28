@@ -158,7 +158,7 @@ export default function PortfolioSummary({
               </div>
             </span>
             <span className="font-semibold text-neutral-900 dark:text-white">
-              <PrivacyMask>₹{invested.toLocaleString("en-IN")}</PrivacyMask>
+              <PrivacyMask>₹{invested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
             </span>
           </div>
 
@@ -172,7 +172,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{mfInvested.toLocaleString("en-IN")}
+                      ₹{mfInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{stockInvested.toLocaleString("en-IN")}
+                      ₹{stockInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -196,7 +196,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{fiInvested.toLocaleString("en-IN")}
+                      ₹{fiInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -208,7 +208,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{goldInvested.toLocaleString("en-IN")}
+                      ₹{goldInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -220,7 +220,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{reInvested.toLocaleString("en-IN")}
+                      ₹{reInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -233,7 +233,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{ulipInvested.toLocaleString("en-IN")}
+                      ₹{ulipInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -246,7 +246,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{npsInvested.toLocaleString("en-IN")}
+                      ₹{npsInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -259,7 +259,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{altInvested.toLocaleString("en-IN")}
+                      ₹{altInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -288,7 +288,7 @@ export default function PortfolioSummary({
               </div>
             </span>
             <span className="font-semibold text-neutral-900 dark:text-white">
-              <PrivacyMask>₹{current.toLocaleString("en-IN")}</PrivacyMask>
+              <PrivacyMask>₹{current.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
             </span>
           </div>
 
@@ -302,7 +302,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{mfCurrentVal.toLocaleString("en-IN")}
+                      ₹{mfCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{stockCurrentVal.toLocaleString("en-IN")}
+                      ₹{stockCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -326,7 +326,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{fiCurrentVal.toLocaleString("en-IN")}
+                      ₹{fiCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -338,7 +338,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{goldCurrentVal.toLocaleString("en-IN")}
+                      ₹{goldCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -350,7 +350,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{reCurrentVal.toLocaleString("en-IN")}
+                      ₹{reCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -363,7 +363,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{ulipCurrentVal.toLocaleString("en-IN")}
+                      ₹{ulipCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -376,7 +376,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{npsCurrentVal.toLocaleString("en-IN")}
+                      ₹{npsCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -389,7 +389,7 @@ export default function PortfolioSummary({
                   </span>
                   <span className="font-medium text-neutral-700 dark:text-neutral-300">
                     <PrivacyMask>
-                      ₹{altCurrentVal.toLocaleString("en-IN")}
+                      ₹{altCurrentVal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </PrivacyMask>
                   </span>
                 </div>
@@ -426,7 +426,7 @@ export default function PortfolioSummary({
                       : "text-red-500 dark:text-red-400"
                   }`}>
                   {isDayPositive ? "+" : ""}₹
-                  {Math.abs(dayChange).toLocaleString("en-IN")}
+                  {Math.abs(dayChange).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                 </span>
               </PrivacyMask>
               <span
@@ -456,7 +456,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(mfDayChange ?? 0) >= 0 ? "+" : ""}₹
-                      {Math.abs(mfDayChange ?? 0).toLocaleString("en-IN")}
+                      {Math.abs(mfDayChange ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   {mfDayChangePct !== undefined && (
@@ -484,7 +484,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(stockDayChange ?? 0) >= 0 ? "+" : ""}₹
-                      {Math.abs(stockDayChange ?? 0).toLocaleString("en-IN")}
+                      {Math.abs(stockDayChange ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   {stockDayChangePct !== undefined && (
@@ -591,7 +591,7 @@ export default function PortfolioSummary({
                       : "text-red-500 dark:text-red-400"
                   }`}>
                   {isPositive ? "+" : ""}₹
-                  {Math.round(Math.abs(profit)).toLocaleString("en-IN")}
+                  {Math.round(Math.abs(profit)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                 </span>
               </PrivacyMask>
               <span
@@ -623,7 +623,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(mfProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(mfProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(mfProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -653,7 +653,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(stockProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(stockProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(stockProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -683,7 +683,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(fiProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(fiProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(fiProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -713,7 +713,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(goldProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(goldProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(goldProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -743,7 +743,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(reProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(reProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(reProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -773,7 +773,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(ulipProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(ulipProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(ulipProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -803,7 +803,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(npsProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(npsProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(npsProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span
@@ -833,7 +833,7 @@ export default function PortfolioSummary({
                           : "text-red-500 dark:text-red-400"
                       }`}>
                       {(altProfit ?? 0) >= 0 ? "▲ +" : "▼ -"}₹
-                      {Math.round(Math.abs(altProfit ?? 0)).toLocaleString("en-IN")}
+                      {Math.round(Math.abs(altProfit ?? 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                     </span>
                   </PrivacyMask>
                   <span

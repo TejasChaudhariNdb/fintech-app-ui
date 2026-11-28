@@ -27,6 +27,7 @@ import {
   Users,
   Plus,
   ShieldCheck,
+  Target,
 } from "lucide-react";
 
 import InsightsCard from "@/components/features/InsightsCard";
@@ -1228,41 +1229,7 @@ export default function HomePage() {
                   />
                 </section>
               )}
-              {/* Market Cap Allocation Card */}
-              {marketCapData && marketCapData.total_equity_value > 0 && (
-                <section className="animate-fade-in">
-                  <MarketCapAllocationCard data={marketCapData} isLoading={loading} />
-                </section>
-              )}
-              {/* Benchmark Growth vs Market Indices */}
-              {netWorth && (netWorth.mutual_funds > 0 || netWorth.stocks > 0) && (
-                <section className="animate-fade-in">
-                  <BenchmarkGrowthCard />
-                </section>
-              )}
-
-              {/* Asset Allocation Chart */}
-              {effectiveIndNetWorth > 0 && individualAssetAllocationData.length > 0 && (
-                <section className="animate-fade-in">
-                  <AssetAllocationCard
-                    data={individualAssetAllocationData}
-                  />
-                </section>
-              )}
-
-          {/* Portfolio Health Score */}
-          {/* BUG-043: the health score follows the Home tab's asset-class choices. A class switched off counts as zero. */}
-          {((assetPrefs.mutual_funds && netWorth?.mutual_funds > 0) || (assetPrefs.stocks && netWorth?.stocks > 0)) && (
-            <section className="animate-fade-in">
-              <PortfolioHealthCard
-                mfValue={assetPrefs.mutual_funds ? netWorth?.mutual_funds || 0 : 0}
-                stockValue={assetPrefs.stocks ? netWorth?.stocks || 0 : 0}
-                returnPct={summary?.return_pct || 0}
-                dayChangePct={summary?.day_change_pct || 0}
-              />
-            </section>
-          )}
-
+              {/* What needs attention first, then goals, then the detail charts (5-second read). */}
           {/* Smart Insights (Nudges) */}
           <InsightsCard insights={insights} />
           {/* Goals Preview */}
@@ -1325,6 +1292,41 @@ export default function HomePage() {
             )}
           </section>
 
+              {/* Market Cap Allocation Card */}
+              {marketCapData && marketCapData.total_equity_value > 0 && (
+                <section className="animate-fade-in">
+                  <MarketCapAllocationCard data={marketCapData} isLoading={loading} />
+                </section>
+              )}
+              {/* Benchmark Growth vs Market Indices */}
+              {netWorth && (netWorth.mutual_funds > 0 || netWorth.stocks > 0) && (
+                <section className="animate-fade-in">
+                  <BenchmarkGrowthCard />
+                </section>
+              )}
+
+              {/* Asset Allocation Chart */}
+              {effectiveIndNetWorth > 0 && individualAssetAllocationData.length > 0 && (
+                <section className="animate-fade-in">
+                  <AssetAllocationCard
+                    data={individualAssetAllocationData}
+                  />
+                </section>
+              )}
+
+          {/* Portfolio Health Score */}
+          {/* BUG-043: the health score follows the Home tab's asset-class choices. A class switched off counts as zero. */}
+          {((assetPrefs.mutual_funds && netWorth?.mutual_funds > 0) || (assetPrefs.stocks && netWorth?.stocks > 0)) && (
+            <section className="animate-fade-in">
+              <PortfolioHealthCard
+                mfValue={assetPrefs.mutual_funds ? netWorth?.mutual_funds || 0 : 0}
+                stockValue={assetPrefs.stocks ? netWorth?.stocks || 0 : 0}
+                returnPct={summary?.return_pct || 0}
+                dayChangePct={summary?.day_change_pct || 0}
+              />
+            </section>
+          )}
+
           {/* Growth Banner: Refer & Earn */}
           {userProfile && (
             <div
@@ -1386,11 +1388,11 @@ export default function HomePage() {
               </button>
 
               <button
-                onClick={() => router.push("/profile")}
+                onClick={() => router.push("/goals")}
                 className="glass-card hover:bg-neutral-50 dark:hover:bg-white/10 border border-neutral-200 dark:border-white/5 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 group transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-purple-500/5 hover:border-purple-500/30">
-                <Gift className="h-8 w-8 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
+                <Target className="h-8 w-8 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform" />
                 <span className="font-medium text-neutral-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 text-center text-sm">
-                  Refer & Earn
+                  Goals
                 </span>
               </button>
             </div>

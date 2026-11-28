@@ -203,36 +203,36 @@ export default function MarketCapAllocationCard({
         </div>
 
         {/* Legend strip */}
-        <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
           <button
             type="button"
             onClick={() => setActiveCapDetail((prev) => (prev === "large" ? null : "large"))}
-            className={`flex items-center gap-1.5 hover:underline cursor-pointer ${
+            className={`flex items-center gap-1.5 whitespace-nowrap hover:underline cursor-pointer ${
               activeCapDetail === "large" ? "font-bold text-blue-600 dark:text-blue-400" : ""
             }`}>
             <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
-            <span>Large Cap</span>
-            <span className="tabular-nums">({large_cap.percentage}%)</span>
+            <span>Large</span>
+            <span className="tabular-nums font-semibold">{large_cap.percentage}%</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveCapDetail((prev) => (prev === "mid" ? null : "mid"))}
-            className={`flex items-center gap-1.5 hover:underline cursor-pointer ${
+            className={`flex items-center gap-1.5 whitespace-nowrap hover:underline cursor-pointer ${
               activeCapDetail === "mid" ? "font-bold text-purple-600 dark:text-purple-400" : ""
             }`}>
             <span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block" />
-            <span>Mid Cap</span>
-            <span className="tabular-nums">({mid_cap.percentage}%)</span>
+            <span>Mid</span>
+            <span className="tabular-nums font-semibold">{mid_cap.percentage}%</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveCapDetail((prev) => (prev === "small" ? null : "small"))}
-            className={`flex items-center gap-1.5 hover:underline cursor-pointer ${
+            className={`flex items-center gap-1.5 whitespace-nowrap hover:underline cursor-pointer ${
               activeCapDetail === "small" ? "font-bold text-emerald-600 dark:text-emerald-400" : ""
             }`}>
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-            <span>Small Cap</span>
-            <span className="tabular-nums">({small_cap.percentage}%)</span>
+            <span>Small</span>
+            <span className="tabular-nums font-semibold">{small_cap.percentage}%</span>
           </button>
         </div>
       </div>
@@ -268,7 +268,7 @@ export default function MarketCapAllocationCard({
             </span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 mt-2 pt-2 border-t border-blue-200/40 dark:border-blue-500/10 w-full">
-            <span>{large_cap.items?.length || 0} holdings</span>
+            <span>{large_cap.items?.length || 0} {(large_cap.items?.length || 0) === 1 ? "holding" : "holdings"}</span>
             <span className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-semibold">
               {activeCapDetail === "large" ? "Hide" : "View"}
               <ChevronDown size={12} className={activeCapDetail === "large" ? "rotate-180" : ""} />
@@ -305,7 +305,7 @@ export default function MarketCapAllocationCard({
             </span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 mt-2 pt-2 border-t border-purple-200/40 dark:border-purple-500/10 w-full">
-            <span>{mid_cap.items?.length || 0} holdings</span>
+            <span>{mid_cap.items?.length || 0} {(mid_cap.items?.length || 0) === 1 ? "holding" : "holdings"}</span>
             <span className="flex items-center gap-0.5 text-purple-600 dark:text-purple-400 font-semibold">
               {activeCapDetail === "mid" ? "Hide" : "View"}
               <ChevronDown size={12} className={activeCapDetail === "mid" ? "rotate-180" : ""} />
@@ -342,7 +342,7 @@ export default function MarketCapAllocationCard({
             </span>
           </div>
           <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 mt-2 pt-2 border-t border-emerald-200/40 dark:border-emerald-500/10 w-full">
-            <span>{small_cap.items?.length || 0} holdings</span>
+            <span>{small_cap.items?.length || 0} {(small_cap.items?.length || 0) === 1 ? "holding" : "holdings"}</span>
             <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-semibold">
               {activeCapDetail === "small" ? "Hide" : "View"}
               <ChevronDown size={12} className={activeCapDetail === "small" ? "rotate-180" : ""} />
