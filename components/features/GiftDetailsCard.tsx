@@ -8,6 +8,7 @@ import Modal from "@/components/ui/Modal";
 import Input from "@/components/ui/Input";
 import DatePicker from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface GiftLot {
   acquired_date: string;
@@ -368,6 +369,7 @@ export default function GiftDetailsCard({ gift, linkingAvailable, onChanged, not
                 onChange={(e) => updateRow(i, { units: e.target.value })}
                 required
               />
+              <div>
               <Input
                 label={i === 0 ? "Cost (₹)" : undefined}
                 type="number"
@@ -377,6 +379,8 @@ export default function GiftDetailsCard({ gift, linkingAvailable, onChanged, not
                 onChange={(e) => updateRow(i, { cost: e.target.value })}
                 required
               />
+              <AmountHint value={r.cost} />
+              </div>
               <button
                 type="button"
                 aria-label="Remove purchase"

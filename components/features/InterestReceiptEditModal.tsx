@@ -1,8 +1,9 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import React, { useState } from "react";
 import { X, Check, Loader2, Calendar, Building2, IndianRupee } from "lucide-react";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface InterestReceiptItemData {
   receipt_id?: number | null;
@@ -56,7 +57,7 @@ export default function InterestReceiptEditModal({
   );
   const [tdsDeducted, setTdsDeducted] = useState<string>(String(item.tds_deducted || 0));
   const [dateReceived, setDateReceived] = useState<string>(
-    item.date_received || new Date().toISOString().split("T")[0]
+    item.date_received || todayString()
   );
   const [bankAccount, setBankAccount] = useState<string>(item.bank_account || "");
   const [notes, setNotes] = useState<string>(item.notes || "");
@@ -140,6 +141,7 @@ export default function InterestReceiptEditModal({
                 onChange={(e) => setActualAmount(e.target.value)}
                 className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-2xl px-3 py-2 text-sm font-bold text-neutral-900 dark:text-white outline-none"
               />
+              <AmountHint value={actualAmount} />
               <span className="text-[10px] text-neutral-400 mt-0.5 block">
                 Expected: ₹{item.expected_amount.toLocaleString("en-IN")}
               </span>
@@ -156,6 +158,7 @@ export default function InterestReceiptEditModal({
                 onChange={(e) => setTdsDeducted(e.target.value)}
                 className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-2xl px-3 py-2 text-sm font-bold text-neutral-900 dark:text-white outline-none"
               />
+              <AmountHint value={tdsDeducted} />
               <span className="text-[10px] text-neutral-400 mt-0.5 block">
                 Tax withheld by bank
               </span>

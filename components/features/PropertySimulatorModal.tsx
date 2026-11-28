@@ -8,6 +8,7 @@ import Modal from "@/components/ui/Modal";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { api } from "@/lib/api";
 import { ArrowRight, Loader2, TrendingDown, TrendingUp } from "lucide-react";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface SimulatorProperty {
   id: number;
@@ -243,6 +244,7 @@ export default function PropertySimulatorModal({
               className="mt-2 w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-transparent px-3 py-2 text-sm"
               aria-label="Sale price in rupees"
             />
+            <AmountHint value={Math.round(saleValue)} />
           </div>
 
           <div>

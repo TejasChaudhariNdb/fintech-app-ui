@@ -20,6 +20,7 @@ import {
   ChevronDown,
   StickyNote,
 } from "lucide-react";
+import { todayString } from "@/components/ui/DatePicker";
 
 interface GoldHoldingItem {
   id: number;
@@ -333,10 +334,10 @@ export default function GoldHoldingsPage() {
             <button
               onClick={handleOpenAddSheet}
               aria-label="Add Gold"
-              className="flex items-center gap-1.5 p-2 sm:px-4 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-neutral-950 font-bold text-xs sm:text-sm shadow-sm shadow-amber-500/25 transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-neutral-950 font-bold text-xs sm:text-sm shadow-sm shadow-amber-500/25 transition-all active:scale-95"
             >
               <Plus size={16} />
-              <span className="hidden sm:inline">Add Gold</span>
+              <span>Add<span className="hidden sm:inline"> Gold</span></span>
             </button>
           </div>
         </div>
@@ -371,7 +372,7 @@ export default function GoldHoldingsPage() {
             <div className={`text-lg sm:text-xl font-bold mt-1 tabular-nums flex items-center gap-1 ${
               summary.overall_gain >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400"
             }`}>
-              <PrivacyMask>₹{Math.round(summary.overall_gain).toLocaleString("en-IN")}</PrivacyMask>
+              <PrivacyMask>{summary.overall_gain >= 0 ? "+" : "-"}₹{Math.abs(Math.round(summary.overall_gain)).toLocaleString("en-IN")}</PrivacyMask>
               <span className="text-xs font-semibold">
                 ({summary.overall_return_pct >= 0 ? "+" : ""}{summary.overall_return_pct}%)
               </span>
@@ -409,7 +410,7 @@ export default function GoldHoldingsPage() {
         </div>
 
         {categories.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
             {["All", ...categories.map((c) => c.category)].map((name) => {
               const count = name === "All" ? holdings.length : categories.find((c) => c.category === name)?.count;
               const selected = shownCategory === name;
@@ -560,19 +561,19 @@ export default function GoldHoldingsPage() {
                               <div className="flex flex-col sm:flex-row items-center gap-0.5 shrink-0 -mr-1.5">
                                 <button
                                   onClick={() => handleOpenEditSheet(item)}
-                                  className="p-1.5 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 rounded-lg hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors"
+                                  className="p-2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 rounded-lg hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors"
                                   title="Edit"
                                   aria-label={`Edit ${item.asset_name}`}
                                 >
-                                  <Edit2 size={14} />
+                                  <Edit2 size={16} />
                                 </button>
                                 <button
                                   onClick={() => handleDeleteHolding(item.id)}
-                                  className="p-1.5 text-neutral-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                  className="p-2 text-neutral-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                                   title="Delete"
                                   aria-label={`Delete ${item.asset_name}`}
                                 >
-                                  <Trash2 size={14} />
+                                  <Trash2 size={16} />
                                 </button>
                               </div>
                               </div>
@@ -651,7 +652,7 @@ export default function GoldHoldingsPage() {
                 weight_grams: editingItem.weight_grams,
                 purchase_price_per_gram: editingItem.purchase_price_per_gram,
                 making_charges: editingItem.making_charges || 0,
-                purchase_date: editingItem.purchase_date || new Date().toISOString().split("T")[0],
+                purchase_date: editingItem.purchase_date || todayString(),
                 notes: editingItem.notes || "",
                 profile_id: editingItem.profile_id,
               }

@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -71,7 +71,7 @@ export default function DematReconcileModal({
 
   // Selection & Sync
   const [selectedSymbols, setSelectedSymbols] = useState<Set<string>>(new Set());
-  const [syncDate, setSyncDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [syncDate, setSyncDate] = useState(() => todayString());
   const [syncNotes, setSyncNotes] = useState("Demat holdings reconciliation sync");
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState(0);

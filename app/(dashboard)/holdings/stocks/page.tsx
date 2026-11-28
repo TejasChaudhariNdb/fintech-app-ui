@@ -55,6 +55,7 @@ import DematReconcileModal from "@/components/features/DematReconcileModal";
 import TradeChargesFields, { EMPTY_CHARGES, chargesPayload } from "@/components/features/TradeChargesFields";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 export default function StocksPage() {
   const { profiles, activeProfileId } = useProfile();
@@ -165,7 +166,7 @@ export default function StocksPage() {
     symbol: "",
     quantity: "",
     price: "",
-    date: new Date().toISOString().split("T")[0],
+    date: todayString(),
     transaction_type: "BUY" as "BUY" | "SELL",
   });
   const [stockFees, setStockFees] = useState(EMPTY_CHARGES);  // BUG-111
@@ -479,7 +480,7 @@ export default function StocksPage() {
       symbol: "",
       quantity: "",
       price: "",
-      date: new Date().toISOString().split("T")[0],
+      date: todayString(),
       transaction_type: "BUY",
     });
     setImportFile(null);
@@ -1461,7 +1462,7 @@ export default function StocksPage() {
                         price: stock.current_price
                           ? String(stock.current_price)
                           : "",
-                        date: new Date().toISOString().split("T")[0],
+                        date: todayString(),
                         transaction_type: "BUY",
                       });
                       setIsValidSymbol(true);
@@ -1480,7 +1481,7 @@ export default function StocksPage() {
                         price: stock.current_price
                           ? String(stock.current_price)
                           : "",
-                        date: new Date().toISOString().split("T")[0],
+                        date: todayString(),
                         transaction_type: "SELL",
                       });
                       setIsValidSymbol(true);
@@ -1690,6 +1691,7 @@ export default function StocksPage() {
                 }
                 required
               />
+              <div>
               <Input
                 label={
                   stockForm.transaction_type === "SELL"
@@ -1703,6 +1705,8 @@ export default function StocksPage() {
                 }
                 required
               />
+              <AmountHint value={stockForm.price} />
+              </div>
             </div>
             <TradeChargesFields value={stockFees} onChange={setStockFees} />
             <DatePicker
@@ -2034,6 +2038,7 @@ export default function StocksPage() {
             required
             autoComplete="off"
           />
+          <AmountHint value={editingStock?.avg_price || ""} />
           <DatePicker
             label="Investment Date"
             value={editingStock?.acquisition_date || ""}

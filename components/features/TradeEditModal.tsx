@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { X, CheckCircle2 } from "lucide-react";
 import { api, CapitalGainRecord } from "@/lib/api";
 import DatePicker from "@/components/ui/DatePicker";
+import AmountHint from "@/components/ui/AmountHint";
 
 export default function TradeEditModal({
   record: editingRecord,
@@ -159,6 +160,7 @@ export default function TradeEditModal({
                           onChange={(e) => setEditBoughtRate(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-neutral-100 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-xs text-neutral-900 dark:text-white font-medium outline-none focus:border-primary-500"
                         />
+                        <AmountHint value={editBoughtRate} />
                       </div>
 
                       {/* Sale Rate */}
@@ -174,6 +176,7 @@ export default function TradeEditModal({
                           onChange={(e) => setEditSoldRate(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-neutral-100 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-xs text-neutral-900 dark:text-white font-medium outline-none focus:border-primary-500"
                         />
+                        <AmountHint value={editSoldRate} />
                       </div>
                     </div>
 

@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString, toDateString } from "@/components/ui/DatePicker";
 
 import React, { useState, useEffect } from "react";
 import { useProfile } from "@/context/ProfileContext";
@@ -15,6 +15,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 export interface FixedIncomeFormData {
   id?: number;
@@ -173,7 +174,7 @@ export default function FixedIncomeForm({
       : ""
   );
   const [balanceAsOfDate, setBalanceAsOfDate] = useState<string>(
-    initialData?.balance_as_of_date || new Date().toISOString().split("T")[0]
+    initialData?.balance_as_of_date || todayString()
   );
   const [cumulativeDepositsStr, setCumulativeDepositsStr] = useState<string>(
     initialData?.cumulative_deposits ? String(initialData.cumulative_deposits) : ""
@@ -198,13 +199,13 @@ export default function FixedIncomeForm({
     initialData?.payout_bank_account || ""
   );
   const [startDate, setStartDate] = useState<string>(
-    initialData?.start_date || new Date().toISOString().split("T")[0]
+    initialData?.start_date || todayString()
   );
   const [maturityDate, setMaturityDate] = useState<string>(() => {
     if (initialData?.maturity_date) return initialData.maturity_date;
     const d = new Date();
     d.setFullYear(d.getFullYear() + (initialData?.deposit_type === "PPF" || initialData?.deposit_type === "EPF" ? 15 : 1));
-    return d.toISOString().split("T")[0];
+    return toDateString(d);
   });
   const [isTaxSaving, setIsTaxSaving] = useState<boolean>(
     initialData?.is_tax_saving || initialData?.deposit_type === "PPF" || initialData?.deposit_type === "EPF" || false
@@ -644,6 +645,7 @@ export default function FixedIncomeForm({
                   className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-2xl pl-8 pr-4 py-2.5 text-base font-bold text-neutral-900 dark:text-white outline-none transition-all tabular-nums"
                 />
               </div>
+              <AmountHint value={currentBalanceStr || principalStr} />
               <p className="text-[11px] text-neutral-500 mt-1">
                 Latest closing balance from your {ppfName} passbook{depositType === "EPF" ? " (EPFO portal / UMANG)" : " / netbanking"}.
               </p>
@@ -683,6 +685,7 @@ export default function FixedIncomeForm({
                   className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-2xl pl-8 pr-4 py-2.5 text-sm font-medium text-neutral-900 dark:text-white outline-none"
                 />
               </div>
+              <AmountHint value={cumulativeDepositsStr} />
               <p className="text-[11px] text-neutral-500 mt-1">
                 Cumulative contributions made over the years (tracks total interest).
               </p>
@@ -706,6 +709,7 @@ export default function FixedIncomeForm({
                   className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 rounded-2xl pl-8 pr-4 py-2.5 text-sm font-medium text-neutral-900 dark:text-white outline-none"
                 />
               </div>
+              <AmountHint value={plannedAnnualDepositStr} />
               <p className="text-[11px] text-neutral-500 mt-1">
                 Estimated yearly deposit until maturity (max ₹1.5L/year).
               </p>
@@ -733,6 +737,7 @@ export default function FixedIncomeForm({
               className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-2xl pl-8 pr-4 py-3 text-base font-bold text-neutral-900 dark:text-white outline-none transition-all tabular-nums"
             />
           </div>
+          <AmountHint value={principalStr} />
 
           <div className="flex items-center gap-1 mt-2 flex-wrap">
             {PRINCIPAL_CHIPS.map((chip) => (
@@ -774,7 +779,7 @@ export default function FixedIncomeForm({
 
           {!isPPF ? (
             <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-              {["6.80", "7.10 (PPF)", "7.25", "7.50", "8.10"].map((r) => {
+              {["6.80", "7.10", "7.25", "7.50", "8.10"].map((r) => {
                 const val = r.split(" ")[0];
                 return (
                   <button
@@ -1060,7 +1065,7 @@ export default function FixedIncomeForm({
               <span>Saving...</span>
             </>
           ) : (
-            <span>{initialData ? (isPPF ? "Update PPF Account" : "Update Deposit") : (isPPF ? "Save PPF Account" : "Save Deposit Holding")}</span>
+            <span>{initialData ? (isPPF ? "Update PPF Account" : "Update Deposit") : (isPPF ? "Save PPF account" : "Save deposit")}</span>
           )}
         </button>
       </div>

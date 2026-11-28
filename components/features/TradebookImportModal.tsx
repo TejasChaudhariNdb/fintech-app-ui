@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -29,6 +29,7 @@ import {
 import { useProfile } from "@/context/ProfileContext";
 import { api } from "@/lib/api";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 interface TradeRecord {
   temp_id: string;
@@ -220,7 +221,7 @@ export default function TradebookImportModal({
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [manualSymbol, setManualSymbol] = useState("");
   const [manualType, setManualType] = useState<"BUY" | "SELL">("BUY");
-  const [manualDate, setManualDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [manualDate, setManualDate] = useState(() => todayString());
   const [manualQty, setManualQty] = useState("");
   const [manualPrice, setManualPrice] = useState("");
 
@@ -637,7 +638,7 @@ export default function TradebookImportModal({
   // BUG-047: selected rows still waiting for a real purchase date
   const missingDateCount =
     previewData?.trades.filter((t) => selectedTradeIds.has(t.temp_id) && !t.date).length || 0;
-  const todayIso = new Date().toISOString().split("T")[0];
+  const todayIso = todayString();
   const targetProfileName =
     profiles.find((p) => String(p.id) === targetProfileId)?.name || "Selected Profile";
 
@@ -1644,6 +1645,7 @@ export default function TradebookImportModal({
                         onChange={(e) => setManualPrice(e.target.value)}
                         className="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-neutral-900 dark:text-white font-mono outline-none focus:border-primary-500"
                       />
+                      <AmountHint value={manualPrice} />
                     </div>
                   </div>
 

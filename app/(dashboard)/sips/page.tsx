@@ -38,6 +38,7 @@ import AppSkeleton from "@/components/ui/AppSkeleton";
 import { useProfile } from "@/context/ProfileContext";
 import { api, SIPRecord, SIPSummary } from "@/lib/api";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 type FilterTab = "ALL" | "ACTIVE" | "STOPPED";
 type FrequencyFilter = "ALL" | "MONTHLY" | "DAILY";
@@ -1130,6 +1131,7 @@ export default function MySIPsPage() {
                   step="any"
                   className="rounded-xl text-xs sm:text-sm"
                 />
+                <AmountHint value={formData.amount} />
               </div>
 
               <div>

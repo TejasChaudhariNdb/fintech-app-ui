@@ -17,6 +17,7 @@ import Modal from "@/components/ui/Modal";
 import Input from "@/components/ui/Input";
 import GiftDetailsCard, { giftCounterpartyLabel, GiftInfo } from "@/components/features/GiftDetailsCard";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
+import AmountHint from "@/components/ui/AmountHint";
 
 export default function SchemeDetailPage({
   params,
@@ -465,6 +466,7 @@ export default function SchemeDetailPage({
                         }
                         required
                     />
+                    <div>
                     <Input
                         label="Price / NAV"
                         type="number"
@@ -474,6 +476,8 @@ export default function SchemeDetailPage({
                         }
                         required
                     />
+                    <AmountHint value={editingTx.price || ""} />
+                    </div>
                 </div>
                 <Input
                     label="Total Amount"
@@ -484,6 +488,7 @@ export default function SchemeDetailPage({
                     }
                     required
                 />
+                <AmountHint value={editingTx.amount} />
                 <DatePicker
                     label="Date"
                     value={editingTx.date}

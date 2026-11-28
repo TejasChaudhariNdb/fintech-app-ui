@@ -9,10 +9,11 @@ import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
 import Card from "@/components/ui/Card";
 import Modal from "@/components/ui/Modal";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 type SchemeCode = "E" | "C" | "G" | "A";
 const SCHEMES: { code: SchemeCode; name: string }[] = [
@@ -63,7 +64,7 @@ const INPUT =
   "w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm text-neutral-900 dark:text-white outline-none placeholder:text-neutral-400 tabular-nums";
 const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const signed = (v: number) => `${v >= 0 ? "+" : "-"}${inr(Math.abs(v))}`;
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayString();
 
 export default function NpsPage() {
   const { activeProfileId } = useProfile();
@@ -370,6 +371,7 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
           <div>
             <label className={LABEL}>Usual contribution (₹)</label>
             <input type="number" min="0" step="any" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="5,000" className={INPUT} />
+            <AmountHint value={amount} />
           </div>
           <div>
             <label className={LABEL}>Paid</label>
@@ -381,6 +383,7 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
         <div>
           <label className={LABEL}>Total contributed so far (₹)</label>
           <input type="number" min="0" step="any" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="From your NPS statement" className={INPUT} />
+          <AmountHint value={total} />
           <p className="text-[10px] text-neutral-400 mt-1">Optional. If you enter it, returns use this total spread over your contributions.</p>
         </div>
 

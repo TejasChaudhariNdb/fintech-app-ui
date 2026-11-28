@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 export interface UlipFundRow {
   fund_name: string;
@@ -25,7 +25,7 @@ interface Props {
 
 type Draft = { fund_name: string; units: string; nav: string; nav_date: string };
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayString();
 const emptyRow = (): Draft => ({ fund_name: "", units: "", nav: "", nav_date: today() });
 const inputCls =
   "w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm font-medium text-neutral-900 dark:text-white outline-none tabular-nums placeholder:text-neutral-400";

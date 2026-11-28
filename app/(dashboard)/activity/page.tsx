@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import TradeChargesFields, { EMPTY_CHARGES, chargesPayload } from "@/components/
 import { Search, Calendar, Filter, Download, Plus, Trash2, CalendarClock, ReceiptText } from "lucide-react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useProfile } from "@/context/ProfileContext";
+import AmountHint from "@/components/ui/AmountHint";
 
 export default function ActivityPage() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function ActivityPage() {
     symbol: "",
     quantity: "",
     price: "",
-    date: new Date().toISOString().split("T")[0],
+    date: todayString(),
     transaction_type: "BUY" as "BUY" | "SELL",
   });
   const [stockFees, setStockFees] = useState(EMPTY_CHARGES);  // BUG-111
@@ -356,7 +357,7 @@ export default function ActivityPage() {
                           symbol: "",
                           quantity: "",
                           price: "",
-                          date: new Date().toISOString().split("T")[0],
+                          date: todayString(),
                           transaction_type: "BUY",
                         });
                         setIsValidSymbol(false);
@@ -607,6 +608,7 @@ export default function ActivityPage() {
                 }
                 required
               />
+              <div>
               <Input
                 label="Price"
                 type="number"
@@ -616,6 +618,8 @@ export default function ActivityPage() {
                 }
                 required
               />
+              <AmountHint value={stockForm.price} />
+              </div>
             </div>
             <TradeChargesFields value={stockFees} onChange={setStockFees} />
             <DatePicker
@@ -680,6 +684,7 @@ export default function ActivityPage() {
                         }
                         required
                     />
+                    <div>
                     <Input
                         label="Price / NAV"
                         type="number"
@@ -689,8 +694,11 @@ export default function ActivityPage() {
                         }
                         required
                     />
+                    <AmountHint value={editingTx.price || ""} />
+                    </div>
                 </div>
                 {editingTx.category === "MF" && (
+                  <>
                     <Input
                         label="Total Amount"
                         type="number"
@@ -700,6 +708,8 @@ export default function ActivityPage() {
                         }
                         required
                     />
+                    <AmountHint value={editingTx.amount} />
+                  </>
                 )}
                 <DatePicker
                     label="Date"

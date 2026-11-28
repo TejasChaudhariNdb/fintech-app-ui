@@ -5,9 +5,10 @@ import React, { useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Loader2, Wallet } from "lucide-react";
 import { api, RegularIncome, RegularIncomePayload } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 const TYPES: { id: RegularIncomePayload["income_type"]; label: string }[] = [
   { id: "PENSION", label: "Pension" },
@@ -30,7 +31,7 @@ const emptyForm = () => ({
   income_type: "PENSION" as RegularIncomePayload["income_type"],
   amount: "",
   frequency: "MONTHLY" as RegularIncomePayload["frequency"],
-  start_date: new Date().toISOString().split("T")[0],
+  start_date: todayString(),
   end_date: "",
   is_taxable: true,
   bank_account: "",
@@ -209,6 +210,7 @@ export default function RegularIncomePanel({ onChanged }: { onChanged: () => voi
           <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 space-y-1">
             <span>Amount per payment (₹)</span>
             <input className={inputCls} type="number" inputMode="decimal" min="0" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <AmountHint value={form.amount} />
           </label>
           <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 space-y-1">
             <span>Bank account (optional)</span>

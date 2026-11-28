@@ -40,6 +40,7 @@ import {
   Layers,
 } from "lucide-react";
 import Select from "@/components/ui/Select";
+import { todayString } from "@/components/ui/DatePicker";
 
 interface FixedIncomeItem {
   id: number;
@@ -360,7 +361,7 @@ export default function FixedIncomePage() {
 
   const handleToggleReceipt = async (item: InterestScheduleItem) => {
     const nextReceived = !item.is_received;
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = todayString();
 
     // Optimistic local state update
     setScheduleData((prev) => {
@@ -537,7 +538,7 @@ export default function FixedIncomePage() {
     link.setAttribute("href", encodedUri);
     link.setAttribute(
       "download",
-      `Arthavi_FD_Maturity_Schedule_${new Date().toISOString().slice(0, 10)}.csv`
+      `Arthavi_FD_Maturity_Schedule_${todayString()}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -604,12 +605,9 @@ export default function FixedIncomePage() {
             <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white tracking-tight">
               Fixed Income &amp; Deposits
             </h2>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-500/20">
-              Safe Yield &amp; Liquidity Flow
-            </span>
           </div>
           <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
-            Track bank FDs, corporate deposits, Post Office MIS/SCSS, RBI Bonds, Tax-Free Bonds, and PPF with maturity calendar alerts
+            FDs, RDs, PPF, Post Office schemes and bonds, with maturity and interest dates
           </p>
         </div>
 
@@ -782,7 +780,10 @@ export default function FixedIncomePage() {
               { id: "365D", label: "6 – 12 Months", data: summary.maturity_buckets.next_365d, alert: false },
               { id: "1Y_PLUS", label: "1+ Years", data: summary.maturity_buckets.beyond_1y, alert: false },
               { id: "OVERDUE", label: "Matured", data: summary.maturity_buckets.matured, alert: false },
-            ].map((b) => {
+            ]
+              // Empty periods add nothing but scrolling; keep one only while it is the active filter.
+              .filter((b) => (b.data?.count || 0) > 0 || horizonFilter === b.id)
+              .map((b) => {
               const isSelected = horizonFilter === b.id;
               const hasItems = (b.data?.count || 0) > 0;
               const isAlert = b.alert && hasItems;
@@ -939,7 +940,7 @@ export default function FixedIncomePage() {
           }).filter((c) => c.count > 0);
           if (cats.length < 2) return null;
           return (
-            <div>
+            <div className="hidden sm:block">
               <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 mb-2">By category</div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                 {cats.map((c) => (
@@ -970,7 +971,12 @@ export default function FixedIncomePage() {
         })()}
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {/* Phones get these chips; wider screens get the category tiles above (shown when 2+ categories). */}
+        <div
+          className={`flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 ${
+            FI_CATEGORIES.filter((c) => holdings.some((h) => matchesTypeFilter(h.deposit_type, c.id))).length >= 2 ? "sm:hidden" : ""
+          }`}
+        >
           {[
             { id: "ALL", label: `All (${holdings.length})` },
             ...FI_CATEGORIES.map((c) => ({ id: c.id, label: c.chip })),

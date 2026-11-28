@@ -1,5 +1,5 @@
 "use client";
-import DatePicker from "@/components/ui/DatePicker";
+import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import { useState, useEffect } from "react";
 import Modal from "../ui/Modal";
@@ -10,6 +10,7 @@ import { analytics } from "@/lib/analytics";
 import { Check, TrendingUp, TrendingDown, Upload, FileSpreadsheet, Download, AlertCircle, CheckCircle } from "lucide-react";
 import { useProfile } from "@/context/ProfileContext";
 import Select from "@/components/ui/Select";
+import AmountHint from "@/components/ui/AmountHint";
 
 interface AddTransactionModalProps {
   isOpen: boolean;
@@ -53,7 +54,7 @@ export default function AddTransactionModal({
   const defaultFormData = () => ({
     scheme_id: "",
     type: "PURCHASE" as "PURCHASE" | "REDEMPTION",
-    date: new Date().toISOString().split("T")[0],
+    date: todayString(),
     units: "",
     amount: "",
     nav: "",
@@ -66,7 +67,7 @@ export default function AddTransactionModal({
   const [formData, setFormData] = useState({
     scheme_id: "",
     type: "PURCHASE", // PURCHASE, REDEMPTION
-    date: new Date().toISOString().split("T")[0],
+    date: todayString(),
     units: "",
     amount: "",
     nav: "",
@@ -598,6 +599,7 @@ export default function AddTransactionModal({
             className="font-bold text-lg dark:bg-white/5"
             placeholder="₹0.00"
           />
+          <AmountHint value={formData.amount} />
 
           {isPurchase && (
             <div className="space-y-3">
