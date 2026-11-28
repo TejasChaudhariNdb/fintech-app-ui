@@ -1301,7 +1301,7 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20 px-2 py-0.5 rounded-full font-bold">
-                  {countActiveAssets(assetPrefs).active}/5 Active
+                  {countActiveAssets(assetPrefs).active}/{countActiveAssets(assetPrefs).total} Active
                 </span>
                 <ChevronRight className="text-neutral-300 dark:text-neutral-600" size={18} />
               </div>
