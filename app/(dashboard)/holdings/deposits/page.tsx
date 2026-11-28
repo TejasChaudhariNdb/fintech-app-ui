@@ -255,6 +255,17 @@ function formatDatePretty(dateStr?: string | null): string {
   }
 }
 
+/** Same labels as the backend CSV export (payout_frequency_label). */
+const PERIODICITY_LABELS: Record<string, string> = {
+  MONTHLY: "Monthly",
+  QUARTERLY: "Quarterly",
+  HALF_YEARLY: "Half-yearly",
+  ANNUALLY: "Yearly",
+  ANNUAL: "Yearly",
+  AT_MATURITY: "At maturity",
+};
+const periodicityLabel = (f?: string | null) => PERIODICITY_LABELS[(f || "").toUpperCase()] ?? (f || "");
+
 export default function FixedIncomePage() {
   const { activeProfileId } = useProfile();
   const [holdings, setHoldings] = useState<FixedIncomeItem[]>([]);
@@ -1185,6 +1196,7 @@ export default function FixedIncomePage() {
                       <th className="py-3 px-3.5">Due Date</th>
                       <th className="py-3 px-3">Reference / Folio</th>
                       <th className="py-3 px-3">Instrument Name</th>
+                      <th className="py-3 px-2.5">Periodicity</th>
                       <th className="py-3 px-2.5">Instn</th>
                       <th className="py-3 px-2.5">Owner</th>
                       <th className="py-3 px-2.5">Tax Status</th>
@@ -1215,6 +1227,9 @@ export default function FixedIncomePage() {
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap font-medium text-neutral-900 dark:text-white">
                             {it.instrument_name}
+                          </td>
+                          <td className="py-3 px-2.5 whitespace-nowrap text-xs text-neutral-600 dark:text-neutral-300">
+                            {periodicityLabel(it.payout_frequency)}
                           </td>
                           <td className="py-3 px-2.5 whitespace-nowrap text-xs text-neutral-500 dark:text-neutral-400">
                             {formatInstitutionName(it.institution)}
@@ -1299,7 +1314,7 @@ export default function FixedIncomePage() {
                   </tbody>
                   <tfoot>
                     <tr className="bg-neutral-100/80 dark:bg-white/5 border-t-2 border-neutral-300 dark:border-white/20 font-black text-xs sm:text-sm">
-                      <td colSpan={6} className="py-3.5 px-4 text-neutral-700 dark:text-neutral-300 uppercase tracking-wider">
+                      <td colSpan={7} className="py-3.5 px-4 text-neutral-700 dark:text-neutral-300 uppercase tracking-wider">
                         Total Scheduled for {selectedFy || "FY"}
                       </td>
                       <td className="py-3.5 px-3 text-right text-neutral-900 dark:text-white tabular-nums">
