@@ -17,6 +17,7 @@ import {
   AlertCircle,
   IndianRupee,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 export interface RealEstateFormData {
   id?: number;
@@ -254,7 +255,7 @@ export default function RealEstateForm({
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
             Property Owner (Profile)
           </label>
-          <select
+          <Select
             value={selectedProfileId}
             onChange={(e) => setSelectedProfileId(e.target.value)}
             className="w-full bg-neutral-50 dark:bg-black/20 border border-neutral-200 dark:border-white/10 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-semibold outline-none transition-all dark:text-white"
@@ -264,7 +265,7 @@ export default function RealEstateForm({
                 {p.name} ({p.relation})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
@@ -495,14 +496,14 @@ export default function RealEstateForm({
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
             Usage
           </label>
-          <select
+          <Select
             value={occupancy}
             onChange={(e) => setOccupancy(e.target.value as "SELF_OCCUPIED" | "LET_OUT")}
             className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2 text-sm text-neutral-900 dark:text-white"
           >
             <option value="SELF_OCCUPIED">Self-occupied</option>
             <option value="LET_OUT">Let-out</option>
-          </select>
+          </Select>
         </div>
 
         {isRented && (

@@ -10,6 +10,7 @@ import {
   FileText,
   ChevronDown,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 export interface InsurancePolicyFormData {
   id?: number;
@@ -201,7 +202,7 @@ export default function InsurancePolicyForm({
       {profiles.length > 1 && (
         <div>
           <label className={LABEL}>For</label>
-          <select
+          <Select
             value={selectedProfileId}
             onChange={(e) => setSelectedProfileId(e.target.value)}
             className={INPUT}
@@ -211,7 +212,7 @@ export default function InsurancePolicyForm({
                 {p.name} ({p.relation})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
@@ -332,13 +333,13 @@ export default function InsurancePolicyForm({
         </div>
         <div>
           <label className={LABEL}>Paid</label>
-          <select value={frequency} onChange={(e) => setFrequency(e.target.value)} className={INPUT}>
+          <Select value={frequency} onChange={(e) => setFrequency(e.target.value)} className={INPUT}>
             <option value="ANNUAL">Yearly</option>
             <option value="HALF_YEARLY">Half-yearly</option>
             <option value="MONTHLY">Monthly</option>
             {/* Many ULIPs are bought with one single premium */}
             {(isUlip || frequency === "SINGLE") && <option value="SINGLE">Single (one time)</option>}
-          </select>
+          </Select>
         </div>
       </div>
 

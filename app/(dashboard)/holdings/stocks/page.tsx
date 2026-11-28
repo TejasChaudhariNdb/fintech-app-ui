@@ -54,6 +54,7 @@ import FixStockSymbolModal from "@/components/features/FixStockSymbolModal";
 import DematReconcileModal from "@/components/features/DematReconcileModal";
 import TradeChargesFields, { EMPTY_CHARGES, chargesPayload } from "@/components/features/TradeChargesFields";
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
+import Select from "@/components/ui/Select";
 
 export default function StocksPage() {
   const { profiles, activeProfileId } = useProfile();
@@ -852,7 +853,7 @@ export default function StocksPage() {
 
               {/* Tax Report Download */}
               <div className="flex items-center gap-1 bg-neutral-100 dark:bg-white/5 border border-transparent rounded-xl px-2.5 py-0.5">
-                <select
+                <Select
                   value={selectedFy}
                   onChange={(e) => setSelectedFy(e.target.value)}
                   aria-label="Financial Year"
@@ -862,7 +863,7 @@ export default function StocksPage() {
                   <option value="2025-26" className="dark:bg-surface text-neutral-900 dark:text-white">FY 25-26</option>
                   <option value="2024-25" className="dark:bg-surface text-neutral-900 dark:text-white">FY 24-25</option>
                   <option value="2023-24" className="dark:bg-surface text-neutral-900 dark:text-white">FY 23-24</option>
-                </select>
+                </Select>
                 <button
                   onClick={handleDownloadTaxReport}
                   title="Download Tax Report (LTCG / STCG CSV)"
@@ -877,7 +878,7 @@ export default function StocksPage() {
                 </button>
               </div>
 
-              <select
+              <Select
                 value={sortBy}
                 onChange={(e) =>
                   setSortBy(
@@ -898,15 +899,15 @@ export default function StocksPage() {
                 <option value="pnl">Sort: Overall P&amp;L (%)</option>
                 <option value="quantity">Sort: Quantity</option>
                 <option value="symbol">Sort: Symbol (A-Z)</option>
-              </select>
-              <select
+              </Select>
+              <Select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}
                 aria-label="Sort order"
                 className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
                 <option value="desc">High to Low</option>
                 <option value="asc">Low to High</option>
-              </select>
+              </Select>
             </div>
           </div>
         </div>
@@ -1579,7 +1580,7 @@ export default function StocksPage() {
           <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">
             Target Profile
           </label>
-          <select
+          <Select
             value={targetProfileId}
             onChange={(e) => setTargetProfileId(e.target.value)}
             required
@@ -1591,7 +1592,7 @@ export default function StocksPage() {
                 {p.name} ({p.relation})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {stockModalTab === "MANUAL" ? (

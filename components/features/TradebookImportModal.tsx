@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useProfile } from "@/context/ProfileContext";
 import { api } from "@/lib/api";
+import Select from "@/components/ui/Select";
 
 interface TradeRecord {
   temp_id: string;
@@ -1383,7 +1384,7 @@ export default function TradebookImportModal({
 
                 {/* Add a split/bonus the market data missed */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                  <select
+                  <Select
                     value={caNewSymbol}
                     onChange={(e) => setCaNewSymbol(e.target.value)}
                     aria-label="Stock"
@@ -1395,7 +1396,7 @@ export default function TradebookImportModal({
                         {s}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <DatePicker
                     value={caNewDate}
                     onChange={(v) => setCaNewDate(v)}
@@ -1414,7 +1415,7 @@ export default function TradebookImportModal({
                     aria-label="Share multiplier"
                     className="w-24 px-2 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-neutral-900 dark:text-white"
                   />
-                  <select
+                  <Select
                     value={caNewKind}
                     onChange={(e) => setCaNewKind(e.target.value as "SPLIT" | "BONUS")}
                     aria-label="Split or bonus"
@@ -1422,7 +1423,7 @@ export default function TradebookImportModal({
                   >
                     <option value="BONUS">Bonus</option>
                     <option value="SPLIT">Split</option>
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     disabled={!caNewSymbol || !caNewDate || !(parseFloat(caNewRatio) > 0) || parseFloat(caNewRatio) === 1}

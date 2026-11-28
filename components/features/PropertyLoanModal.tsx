@@ -6,6 +6,7 @@ import Modal from "@/components/ui/Modal";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { api } from "@/lib/api";
 import { ChevronDown, Loader2 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 // BUG-030: home loan for one property. The loan is optional. Figures come from the backend.
 // Real estate feedback (2026-11-13): overview in plain words, amortization schedule, foreclosure fee.
@@ -255,15 +256,15 @@ function BulkMonths({
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-neutral-600 dark:text-neutral-400">
           From
-          <select value={from} onChange={(e) => setFrom(e.target.value)} className={sel}>
+          <Select value={from} onChange={(e) => setFrom(e.target.value)} className={sel}>
             {rows.map((r) => <option key={r.due} value={r.due}>{monthName(r.due)}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="text-xs text-neutral-600 dark:text-neutral-400">
           To
-          <select value={to} onChange={(e) => setTo(e.target.value)} className={sel}>
+          <Select value={to} onChange={(e) => setTo(e.target.value)} className={sel}>
             {rows.map((r) => <option key={r.due} value={r.due}>{monthName(r.due)}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       <div className="flex gap-1.5">
@@ -814,14 +815,14 @@ export default function PropertyLoanModal({
             <div className="rounded-xl border border-neutral-200 dark:border-white/10 p-3 text-xs">
               <div className="flex items-center justify-between mb-2">
                 <span className="font-semibold text-neutral-900 dark:text-white">Tax benefit this FY ({loan.current_fy})</span>
-                <select
+                <Select
                   value={regime}
                   onChange={(e) => setRegime(e.target.value as "OLD" | "NEW")}
                   className="rounded-lg border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-2 py-1 text-xs"
                 >
                   <option value="NEW">New regime</option>
                   <option value="OLD">Old regime</option>
-                </select>
+                </Select>
               </div>
               {tax && (
                 <>

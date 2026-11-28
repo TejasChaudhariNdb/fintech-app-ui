@@ -11,6 +11,7 @@ import Modal from "@/components/ui/Modal";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import { api } from "@/lib/api";
 import { AlertCircle, Download, Loader2, Upload } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 type PreviewEntry = {
   row: number;
@@ -393,7 +394,7 @@ export default function PropertyImportSheet({
                         </button>
                       ))}
                     </div>
-                    <select
+                    <Select
                       value={r.chosenType}
                       disabled={!r.side}
                       onChange={(e) => setRow(i, { chosenType: e.target.value })}
@@ -413,7 +414,7 @@ export default function PropertyImportSheet({
                             {label}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </div>
                   {(r.description || r.sub_category) && (
                     <div className="text-[11px] text-neutral-500 truncate">

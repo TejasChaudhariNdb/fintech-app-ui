@@ -20,6 +20,7 @@ import { useProfile } from "@/context/ProfileContext";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import InterestIncomeSection from "@/components/features/InterestIncomeSection";
 import TradeEditModal from "@/components/features/TradeEditModal";
+import Select from "@/components/ui/Select";
 
 const inr = (n: number) => `${n < 0 ? "−" : ""}₹${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
 const SLAB_KEY = "tax_slab_rate";
@@ -210,28 +211,28 @@ export default function ReportsPage() {
           <label className="flex items-center gap-2">
             <Calendar size={16} className="text-neutral-400" aria-hidden />
             <span className="sr-only">Financial year</span>
-            <select value={financialYear} onChange={(e) => setFinancialYear(e.target.value)} className={selectCls}>
+            <Select value={financialYear} onChange={(e) => setFinancialYear(e.target.value)} className={selectCls}>
               {fyOptions.map((fy) => (
                 <option key={fy} value={fy}>{fy === "all" ? "All years" : `FY ${fy}`}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             <span className="sr-only">Investments</span>
-            <select value={assetClass} onChange={(e) => setAssetClass(e.target.value)} className={selectCls}>
+            <Select value={assetClass} onChange={(e) => setAssetClass(e.target.value)} className={selectCls}>
               <option value="all">All (funds, stocks, PMS)</option>
               <option value="mutual_fund">Mutual funds</option>
               <option value="equity">Stocks</option>
               <option value="pms">PMS &amp; AIF</option>
-            </select>
+            </Select>
           </label>
           <label className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
             <span>Your slab</span>
-            <select value={slabRate === null ? "" : String(slabRate)} onChange={(e) => changeSlab(e.target.value)} className={selectCls}>
+            <Select value={slabRate === null ? "" : String(slabRate)} onChange={(e) => changeSlab(e.target.value)} className={selectCls}>
               {SLAB_OPTIONS.map((v) => (
                 <option key={String(v)} value={v === null ? "" : String(v)}>{v === null ? "Not set" : `${v}%`}</option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
       </div>

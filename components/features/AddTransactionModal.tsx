@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { Check, TrendingUp, TrendingDown, Upload, FileSpreadsheet, Download, AlertCircle, CheckCircle } from "lucide-react";
 import { useProfile } from "@/context/ProfileContext";
+import Select from "@/components/ui/Select";
 
 interface AddTransactionModalProps {
   isOpen: boolean;
@@ -306,7 +307,7 @@ export default function AddTransactionModal({
           <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
             Target Profile
           </label>
-          <select
+          <Select
             value={targetProfileId}
             onChange={(e) => {
               const newProfId = e.target.value;
@@ -321,7 +322,7 @@ export default function AddTransactionModal({
                 {p.name} ({p.relation})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
@@ -472,7 +473,7 @@ export default function AddTransactionModal({
                 <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                   Select Scheme
                 </label>
-                <select
+                <Select
                   value={formData.scheme_id}
                   onChange={(e) => {
                     const selectedId = e.target.value;
@@ -501,7 +502,7 @@ export default function AddTransactionModal({
                       </option>
                     );
                   })}
-                </select>
+                </Select>
               </div>
             ) : (
               <div className="relative">
