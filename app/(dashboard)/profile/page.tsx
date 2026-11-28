@@ -17,6 +17,7 @@ import {
   Trash2,
   LogOut,
   Moon,
+  Monitor,
   Sun,
   ChevronRight,
   ChevronDown,
@@ -971,15 +972,16 @@ export default function ProfilePage() {
 
           {/* Appearance Toggle */}
           <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            // System (follow the device) -> Light -> Dark -> System
+            onClick={() => setTheme(theme === "system" ? "light" : theme === "light" ? "dark" : "system")}
             className="flex flex-col items-center justify-center text-center p-3.5 rounded-2xl border border-neutral-200 dark:border-white/5 bg-white dark:bg-white/5 hover:bg-neutral-50 dark:hover:bg-white/10 transition-all select-none active:scale-95 cursor-pointer shadow-xs"
           >
             <div className="p-2 rounded-xl bg-neutral-100 dark:bg-white/10 text-neutral-600 dark:text-neutral-400">
-              {mounted && theme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
+              {!mounted || theme === "system" ? <Monitor size={16} /> : theme === "dark" ? <Moon size={16} /> : <Sun size={16} />}
             </div>
             <span className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200 mt-2">Theme</span>
             <span className="text-[10px] font-bold mt-1 px-1.5 py-0.5 rounded-md bg-neutral-100 dark:bg-white/10 text-neutral-500">
-              {mounted ? (theme === "dark" ? "Dark" : "Light") : "Auto"}
+              {mounted ? (theme === "dark" ? "Dark" : theme === "light" ? "Light" : "System") : "System"}
             </span>
           </button>
 
