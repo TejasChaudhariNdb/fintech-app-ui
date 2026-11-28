@@ -6,9 +6,44 @@ import { api } from "@/lib/api";
 import GoalCard from "@/components/features/GoalCard";
 import CreateGoalModal from "@/components/features/CreateGoalModal";
 import Button from "@/components/ui/Button";
-import { Plus, Target, RefreshCw } from "lucide-react";
+import { Plus, Target, CheckCircle2, AlertTriangle } from "lucide-react";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import { useProfile } from "@/context/ProfileContext";
+
+type GoalStatusFields = { target_amount?: number | null; target_year?: number | null; current_value: number; shortfall: number };
+
+const isOnTrack = (g: GoalStatusFields) =>
+  (g.target_amount ?? 0) > 0 &&
+  (g.current_value >= (g.target_amount ?? 0) || ((g.target_year ?? 0) > 0 && !(g.shortfall > 0)));
+const needsAttention = (g: GoalStatusFields) =>
+  (g.target_amount ?? 0) > 0 && (g.target_year ?? 0) > 0 && g.current_value < (g.target_amount ?? 0) && g.shortfall > 0;
+
+function Section({ title, dot, count, children }: { title: string; dot: string; count: number; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+        <span className={`h-2 w-2 rounded-full ${dot}`} />
+        {title}
+        <span className="rounded-full bg-neutral-100 dark:bg-white/10 px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-neutral-500 dark:text-neutral-300">
+          {count}
+        </span>
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function EmptyHint({ text, onClick }: { text: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full rounded-2xl border border-dashed border-neutral-200 dark:border-white/10 p-5 text-sm text-neutral-500 dark:text-neutral-400 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+    >
+      {text}
+    </button>
+  );
+}
 
 export default function GoalsPage() {
   const { profiles, activeProfileId } = useProfile();
@@ -66,152 +101,107 @@ export default function GoalsPage() {
     (g) => !profiles.some((p) => p.id === g.profile_id)
   );
 
+  const onTrackCount = goals.filter(isOnTrack).length;
+  const attentionCount = goals.filter(needsAttention).length;
+
+  const renderGrid = (list: any[]) => (
+    <div className="grid gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
+      {list.map((goal) => (
+        <GoalCard
+          key={goal.id}
+          goal={goal}
+          onEdit={() => handleEditGoal(goal)}
+          onDelete={() => deleteGoal(goal.id)}
+        />
+      ))}
+    </div>
+  );
+
   return (
     <div className="pb-32 lg:pb-10 min-h-screen animate-fade-in text-neutral-900 dark:text-white">
       {/* Header */}
-      <div className="px-4 pt-8 pb-6 flex items-center justify-between gap-4">
+      <div className="px-4 pt-8 pb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">
-            Financial Goals
-          </h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            Plan your future with purpose
-          </p>
+          <h1 className="text-2xl font-bold text-neutral-900 dark:text-white">Goals</h1>
+          {!loading && goals.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="rounded-full bg-neutral-100 dark:bg-white/10 px-2.5 py-1 text-neutral-600 dark:text-neutral-300">
+                {goals.length} goal{goals.length === 1 ? "" : "s"}
+              </span>
+              {onTrackCount > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 size={12} /> {onTrackCount} on track
+                </span>
+              )}
+              {attentionCount > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-amber-700 dark:text-amber-400">
+                  <AlertTriangle size={12} /> {attentionCount} need{attentionCount === 1 ? "s" : ""} attention
+                </span>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+              Link your investments to what you are saving for
+            </p>
+          )}
         </div>
-        <Button
-          onClick={() => setShowCreateModal(true)}
-          className="gap-2 shrink-0">
-          <Plus size={18} /> New Goal
-        </Button>
+        {goals.length > 0 && (
+          <Button onClick={() => setShowCreateModal(true)} className="gap-2 shrink-0">
+            <Plus size={18} /> New goal
+          </Button>
+        )}
       </div>
 
       <div className="px-4">
         {loading ? (
           <AppSkeleton />
         ) : goals.length > 0 ? (
-          <>
+          <div className="space-y-10">
             {/* 1. Family Shared Goals */}
             {(activeProfileId === "all" || familyGoals.length > 0) && (
-              <div className="mb-10">
-                <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-200 mb-4 flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                  Family Shared Goals
-                </h2>
-                {familyGoals.length > 0 ? (
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {familyGoals.map((goal) => (
-                      <GoalCard
-                        key={goal.id}
-                        goal={goal}
-                        onEdit={() => handleEditGoal(goal)}
-                        onDelete={() => deleteGoal(goal.id)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-6 border border-dashed border-neutral-200 dark:border-white/10 rounded-2xl bg-neutral-50/50 dark:bg-white/0 text-center">
-                    <p className="text-sm text-neutral-400 italic">No family shared goals defined. Create a joint family goal to link assets from multiple profiles.</p>
-                  </div>
-                )}
-              </div>
+              <Section title="Family goals" dot="bg-amber-500" count={familyGoals.length}>
+                {familyGoals.length > 0
+                  ? renderGrid(familyGoals)
+                  : <EmptyHint onClick={() => setShowCreateModal(true)} text="No family goals yet. Create one to combine investments from several family members." />}
+              </Section>
             )}
 
             {/* 2. Personal Goals */}
             {activeProfileId === "all" ? (
-              /* Grouped by Family Profile when viewing all family */
-              (profilesWithGoals.length > 0 || unassignedPersonalGoals.length > 0) && (
-                <div className="space-y-10">
-                  {profilesWithGoals.map((profile) => {
-                    const profileGoals = personalGoals.filter((g) => g.profile_id === profile.id);
-                    return (
-                      <div key={profile.id} className="pt-6 border-t border-dashed border-neutral-200 dark:border-white/10">
-                        <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-200 mb-4 flex items-center gap-2">
-                          <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                          {profile.name}&apos;s Personal Goals
-                        </h2>
-                        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                          {profileGoals.map((goal) => (
-                            <GoalCard
-                              key={goal.id}
-                              goal={goal}
-                              onEdit={() => handleEditGoal(goal)}
-                              onDelete={() => deleteGoal(goal.id)}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  
-                  {unassignedPersonalGoals.length > 0 && (
-                    <div className="pt-6 border-t border-dashed border-neutral-200 dark:border-white/10">
-                      <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-200 mb-4 flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full bg-blue-400" />
-                        Unassigned Personal Goals
-                      </h2>
-                      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {unassignedPersonalGoals.map((goal) => (
-                          <GoalCard
-                            key={goal.id}
-                            goal={goal}
-                            onEdit={() => handleEditGoal(goal)}
-                            onDelete={() => deleteGoal(goal.id)}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
+              <>
+                {profilesWithGoals.map((profile) => {
+                  const profileGoals = personalGoals.filter((g) => g.profile_id === profile.id);
+                  return (
+                    <Section key={profile.id} title={`${profile.name}'s goals`} dot="bg-blue-500" count={profileGoals.length}>
+                      {renderGrid(profileGoals)}
+                    </Section>
+                  );
+                })}
+                {unassignedPersonalGoals.length > 0 && (
+                  <Section title="Other personal goals" dot="bg-blue-400" count={unassignedPersonalGoals.length}>
+                    {renderGrid(unassignedPersonalGoals)}
+                  </Section>
+                )}
+              </>
             ) : (
-              /* Single Profile View: just render active profile's goals */
-              (activeProfileId !== "all" || personalGoals.length > 0) && (
-                <div className="pt-6 border-t border-dashed border-neutral-200 dark:border-white/10">
-                  <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-200 mb-4 flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                    Personal Goals
-                  </h2>
-                  {personalGoals.length > 0 ? (
-                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                      {personalGoals.map((goal) => (
-                        <GoalCard
-                          key={goal.id}
-                          goal={goal}
-                          onEdit={() => handleEditGoal(goal)}
-                          onDelete={() => deleteGoal(goal.id)}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-6 border border-dashed border-neutral-200 dark:border-white/10 rounded-2xl bg-neutral-50/50 dark:bg-white/0 text-center">
-                      <p className="text-sm text-neutral-400 italic">No personal goals set for this profile.</p>
-                    </div>
-                  )}
-                </div>
-              )
+              <Section title="Personal goals" dot="bg-blue-500" count={personalGoals.length}>
+                {personalGoals.length > 0
+                  ? renderGrid(personalGoals)
+                  : <EmptyHint onClick={() => setShowCreateModal(true)} text="No personal goals for this profile yet. Tap to add one." />}
+              </Section>
             )}
-
-            <Button
-              variant="secondary"
-              className="w-full py-3 mt-10 border-dashed border-2 border-neutral-300 dark:border-white/10 bg-transparent hover:bg-neutral-50 dark:hover:bg-white/5 text-neutral-500 hover:text-primary-600 dark:text-neutral-400 dark:hover:text-primary-400 transition-all"
-              onClick={() => setShowCreateModal(true)}>
-              <Plus size={20} className="mr-2" /> Add New Goal Plan
-            </Button>
-          </>
+          </div>
         ) : (
-          <div className="text-center py-20 bg-white dark:bg-white/5 rounded-2xl border border-neutral-200 dark:border-white/5 shadow-sm">
-            <div className="w-16 h-16 bg-neutral-100 dark:bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Target className="text-neutral-400" size={32} />
+          <div className="mx-auto max-w-md rounded-3xl border border-neutral-200 dark:border-white/[0.07] bg-white dark:bg-[#151A23] px-6 py-12 text-center shadow-sm">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-500/10">
+              <Target className="text-primary-500" size={30} />
             </div>
-            <h3 className="font-semibold text-lg mb-2 dark:text-white">
-              No Goals Set Yet
-            </h3>
-            <p className="text-neutral-500 dark:text-neutral-400 text-sm max-w-xs mx-auto mb-6">
-              Start by defining what you are saving for. Link your investments
-              to track real progress.
+            <h3 className="mb-2 text-lg font-bold dark:text-white">What are you saving for?</h3>
+            <p className="mx-auto mb-6 max-w-xs text-sm text-neutral-500 dark:text-neutral-400">
+              A house, your child&apos;s education, retirement. Create a goal and link your funds, stocks or FDs to see how close you are.
             </p>
-            <Button onClick={() => setShowCreateModal(true)}>
-              Create Your First Goal
+            <Button onClick={() => setShowCreateModal(true)} className="gap-2">
+              <Plus size={18} /> Create your first goal
             </Button>
           </div>
         )}
