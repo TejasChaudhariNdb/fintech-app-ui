@@ -67,3 +67,34 @@ self.addEventListener("notificationclick", function (event) {
       }),
   );
 });
+
+// Android "Share → Arthavi" with a CAS PDF (manifest share_target) POSTs it here. Keep the file in
+// Cache Storage for the upload screen (OnboardingWizard) to pick up, then open that screen.
+// Without this worker, app/share-target/route.ts just opens the upload screen.
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "POST" || url.pathname !== "/share-target") return;
+  event.respondWith(
+    (async () => {
+      try {
+        const form = await event.request.formData();
+        const file = form.get("file");
+        if (file && typeof file !== "string") {
+          const cache = await caches.open("share-target");
+          await cache.put(
+            "/shared-file",
+            new Response(file, {
+              headers: {
+                "content-type": file.type || "application/pdf",
+                "x-file-name": encodeURIComponent(file.name || "statement.pdf"),
+              },
+            }),
+          );
+        }
+      } catch (e) {
+        // The upload screen still opens; the user picks the file manually
+      }
+      return Response.redirect("/holdings/mutual-funds?import=1", 303);
+    })(),
+  );
+});

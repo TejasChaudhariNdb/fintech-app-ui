@@ -88,6 +88,23 @@ export default function OnboardingWizard({
     retry: () => void;
   } | null>(null);
 
+  // A CAS PDF shared from another app ("Share → Arthavi") is parked in Cache Storage by the
+  // service worker (public/firebase-messaging-sw.js). Pre-select it once, then forget it.
+  useEffect(() => {
+    if (typeof window === "undefined" || !("caches" in window)) return;
+    (async () => {
+      const cache = await caches.open("share-target");
+      const res = await cache.match("/shared-file");
+      if (!res) return;
+      await cache.delete("/shared-file");
+      const name = decodeURIComponent(res.headers.get("x-file-name") || "statement.pdf");
+      const type = res.headers.get("content-type") || "application/pdf";
+      setUploadFormat("CAS");
+      setStep(2);
+      setFile(new File([await res.blob()], name, { type }));
+    })().catch(() => {});
+  }, []);
+
   const resetUploadForm = () => {
     setSuccess(false);
     setFile(null);

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useBackToClose } from "@/hooks/useBackToClose";
 
 interface ModalProps {
   isOpen: boolean;
@@ -70,6 +71,8 @@ export default function Modal({
       };
     }
   }, [visible]);
+
+  useBackToClose(isOpen, onClose);
 
   // Escape key
   useEffect(() => {
