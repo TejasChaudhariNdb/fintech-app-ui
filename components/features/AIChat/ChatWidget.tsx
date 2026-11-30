@@ -39,6 +39,7 @@ import { api, AIQuotaStatus } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
 import ChatMessage from "./ChatMessage";
 import ContactSupportModal from "../ContactSupportModal";
+import { useBackToClose } from "@/hooks/useBackToClose";
 
 interface Message {
   role: "user" | "assistant";
@@ -67,6 +68,7 @@ export default function ChatWidget() {
   const [userProfile, setUserProfile] = useState<{ full_name?: string } | null>(null);
   const userName = userProfile?.full_name ? userProfile.full_name.split(" ")[0] : "Investor";
   const [isOpen, setIsOpen] = useState(false);
+  useBackToClose(isOpen, () => setIsOpen(false));
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isResponding, setIsResponding] = useState(false);
@@ -101,6 +103,13 @@ export default function ChatWidget() {
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
     window.addEventListener("open-ai-chat", handleOpen);
+    // Deep link (Android shortcut, push tap, email): any page with ?ai=1 opens the chat
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("ai") === "1") {
+      setIsOpen(true);
+      url.searchParams.delete("ai");
+      window.history.replaceState(window.history.state, "", url.toString());
+    }
     return () => window.removeEventListener("open-ai-chat", handleOpen);
   }, []);
 
