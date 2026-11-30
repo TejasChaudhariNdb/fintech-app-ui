@@ -46,7 +46,8 @@ export type AnalyticsEvent =
   /** User clicked "Use a different email or Google" — went back to Step 1 */
   | { name: 'auth_back_clicked'; properties: { from_step: 'login' | 'register' } }
   /** User clicked "Try Demo Account" */
-  | { name: 'auth_demo_clicked'; properties?: Record<string, never> };
+  | { name: 'auth_demo_clicked'; properties?: Record<string, never> }
+  | { name: 'play_rate_prompt'; properties: { action: 'shown' | 'rate' | 'later' } };
 
 class AnalyticsService {
   private isInitialized = false;
