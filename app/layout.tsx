@@ -11,7 +11,11 @@ export const viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#0ea5e9",
+  // Matches --color-background so the status bar blends into the page (see ThemeColorSync for in-app overrides)
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f9fafb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0e14" },
+  ],
 };
 
 export const metadata = {
