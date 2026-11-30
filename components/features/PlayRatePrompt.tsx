@@ -9,6 +9,9 @@ import { analytics } from "@/lib/analytics";
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.arthavi.app.twa";
 const STATE_KEY = "play_rate_prompt"; // "done" | ISO date of the last "Maybe later"
 const LATER_DAYS = 30;
+const DAYS_KEY = "android_active_days"; // distinct local dates the Android app was opened
+const MIN_ACTIVE_DAYS = 3;
+const DELAY_MS = 10000; // don't interrupt the user as the app opens
 
 // The Android app (TWA) opens with referrer android-app://<package> and utm_source=android_app.
 // Remember it for this session only: localStorage is shared with plain Chrome on the same phone.
@@ -37,31 +40,37 @@ function canAsk(): boolean {
   }
 }
 
+// Record today as an Android app day; return how many distinct days the app has been used
+function countActiveDays(): number {
+  try {
+    const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local time
+    const days: string[] = JSON.parse(localStorage.getItem(DAYS_KEY) || "[]");
+    if (!days.includes(today)) days.push(today);
+    const recent = days.slice(-MIN_ACTIVE_DAYS);
+    localStorage.setItem(DAYS_KEY, JSON.stringify(recent));
+    return recent.length;
+  } catch {
+    return 0;
+  }
+}
+
 function remember(value: string) {
   try {
     localStorage.setItem(STATE_KEY, value);
   } catch {}
 }
 
-/** Asks Android app users for a Play Store rating after a good moment (successful CAS import). */
+/** Asks Android app users for a Play Store rating once they have used the app on 3 different days. */
 export default function PlayRatePrompt() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const android = isAndroidApp();
-    let timer: ReturnType<typeof setTimeout>;
-    const onGoodMoment = () => {
-      if (!android || !canAsk()) return;
-      timer = setTimeout(() => {
-        setOpen(true);
-        analytics.track({ name: "play_rate_prompt", properties: { action: "shown" } });
-      }, 2500); // let the success screen land first
-    };
-    window.addEventListener("arthavi:import-success", onGoodMoment);
-    return () => {
-      window.removeEventListener("arthavi:import-success", onGoodMoment);
-      clearTimeout(timer);
-    };
+    if (!isAndroidApp() || countActiveDays() < MIN_ACTIVE_DAYS || !canAsk()) return;
+    const timer = setTimeout(() => {
+      setOpen(true);
+      analytics.track({ name: "play_rate_prompt", properties: { action: "shown" } });
+    }, DELAY_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   const later = () => {
@@ -86,7 +95,7 @@ export default function PlayRatePrompt() {
           ))}
         </div>
         <p className="text-sm text-neutral-600 dark:text-neutral-300">
-          Your portfolio is in. A quick rating on the Play Store helps other families find Arthavi.
+          A quick rating on the Play Store helps other families find Arthavi.
         </p>
         <div className="flex w-full flex-col gap-2">
           <Button onClick={rate} className="w-full">

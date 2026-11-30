@@ -105,13 +105,6 @@ export default function OnboardingWizard({
     })().catch(() => {});
   }, []);
 
-  // A real import is a good moment to ask Android app users for a rating (PlayRatePrompt)
-  useEffect(() => {
-    if (success && importResult?.status === "success") {
-      window.dispatchEvent(new Event("arthavi:import-success"));
-    }
-  }, [success, importResult]);
-
   const resetUploadForm = () => {
     setSuccess(false);
     setFile(null);
