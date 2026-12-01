@@ -49,6 +49,22 @@ export type AnalyticsEvent =
   | { name: 'auth_demo_clicked'; properties?: Record<string, never> }
   | { name: 'play_rate_prompt'; properties: { action: 'shown' | 'rate' | 'later' } };
 
+export function casFailureCode(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('already assigned')) return 'PAN_ASSIGNED_OTHER_PROFILE';
+  if (m.includes('does not match') && m.includes('pan')) return 'PAN_PROFILE_MISMATCH';
+  if (m.includes('no folios')) return 'NO_FOLIOS_SUMMARY_CAS';
+  if (m.includes('no pan')) return 'NO_PAN_IN_STATEMENT';
+  if (m.includes('password')) return 'BAD_PDF_PASSWORD';
+  if (m.includes('issuer') || m.includes('identify')) return 'UNKNOWN_CAS_ISSUER';
+  if (m.includes('date')) return 'CSV_MISSING_DATE';
+  if (m.includes('column') || m.includes('header')) return 'CSV_BAD_COLUMNS';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'NETWORK';
+  if (m.includes('duplicate') || m.includes('already exist')) return 'DUPLICATE';
+  if (m.includes('something went wrong')) return 'SERVER_ERROR';
+  return 'OTHER';
+}
+
 class AnalyticsService {
   private isInitialized = false;
 
@@ -171,9 +187,16 @@ class AnalyticsService {
       userAgent: navigator.userAgent,
     };
 
+    const properties: Record<string, any> = { ...event.properties };
+    // Error messages can hold a PAN, family member names or SQL text: send a code, never the message.
+    if (event.name === 'cas_upload_failed') {
+      properties.error_code = casFailureCode(String(properties.reason ?? ''));
+      properties.reason = properties.error_code;
+    }
+
     posthog.capture(event.name, {
       ...deviceProperties,
-      ...event.properties,
+      ...properties,
     });
   }
 }
