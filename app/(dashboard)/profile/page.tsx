@@ -1309,7 +1309,9 @@ export default function ProfilePage() {
                 <div>
                   <p className="text-sm font-semibold text-neutral-900 dark:text-white">What counts in net worth</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Pick the asset types to include
+                    {profiles.length > 1
+                      ? "Pick the asset types for the All Family total"
+                      : "Pick the asset types to include"}
                   </p>
                 </div>
               </div>
@@ -2464,6 +2466,8 @@ export default function ProfilePage() {
         isOpen={showCustomizeAssetsModal}
         onClose={() => setShowCustomizeAssetsModal(false)}
         preferences={assetPrefs}
+        scopeLabel={profiles.length > 1 ? "All Family" : undefined}
+        scopeHint="To change one family member, pick them at the top of Home and tap Customize there."
         onSave={(newPrefs) => {
           setAssetPrefs(newPrefs);
           showToast("Asset preferences updated successfully", "success");

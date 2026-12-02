@@ -29,6 +29,10 @@ interface CustomizeAssetsModalProps {
   onClose: () => void;
   preferences: NetWorthAssetPreferences;
   onSave: (prefs: NetWorthAssetPreferences) => void;
+  /** Which view these choices apply to, e.g. "All Family" or a profile name. Each view saves its own. */
+  scopeLabel?: string;
+  /** One line on where to change the other views. */
+  scopeHint?: string;
   values?: {
     mutual_funds?: number;
     stocks?: number;
@@ -181,6 +185,8 @@ export default function CustomizeAssetsModal({
   onClose,
   preferences,
   onSave,
+  scopeLabel,
+  scopeHint,
   values,
 }: CustomizeAssetsModalProps) {
   const [localPrefs, setLocalPrefs] = useState<NetWorthAssetPreferences>(preferences);
@@ -294,6 +300,17 @@ export default function CustomizeAssetsModal({
         <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
           Tailor your Net Worth calculation. Choose which asset classes and holdings are aggregated across your dashboard, allocation charts, and family breakdown.
         </p>
+
+        {scopeLabel && (
+          <div className="rounded-xl border border-primary-200 bg-primary-50 px-3 py-2.5 dark:border-primary-500/30 dark:bg-primary-500/10">
+            <p className="text-sm text-neutral-800 dark:text-neutral-100">
+              Changes: <span className="font-semibold">{scopeLabel}</span> only
+            </p>
+            {scopeHint && (
+              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">{scopeHint}</p>
+            )}
+          </div>
+        )}
 
         {/* Quick Presets */}
         <div>
