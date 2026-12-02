@@ -3,6 +3,7 @@ import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { useProfile } from "@/context/ProfileContext";
@@ -190,7 +191,7 @@ export default function StocksPage() {
   const [hiddenCols, setHiddenCols] = useState<string[]>([]);
   const colPickerRef = useRef<HTMLDetailsElement>(null);
   // Holder popover in the compact table; fixed-positioned so the scrolling table can't clip it.
-  const [holders, setHolders] = useState<{ stock: any; top: number; left: number } | null>(null);
+  const [holders, setHolders] = useState<{ stock: any; top: number; bottom: number; left: number } | null>(null);
   useEffect(() => {
     if (!holders) return;
     const close = (e: Event) => {
@@ -1156,7 +1157,7 @@ export default function StocksPage() {
                         const p = profiles.find((pr) => pr.id === id);
                         return (
                           <span key={`legend-${id}`} className="inline-flex items-center gap-1.5">
-                            <span className={`w-2 h-2 rounded-full ${PROFILE_DOT[getRelationForProfile(id).toUpperCase()] ?? "bg-indigo-500"}`} />
+                            <span className={`w-2 h-2 rounded-full ${PROFILE_DOT[getRelationForProfile(id).toUpperCase()] ?? "bg-pink-500"}`} />
                             {p?.name ?? "Member"}
                           </span>
                         );
@@ -1257,12 +1258,12 @@ export default function StocksPage() {
                                   aria-label={`Held by ${stock.profile_breakdown.map((pb: any) => pb.profile_name).join(", ")}`}
                                   onClick={(e) => {
                                     const r = e.currentTarget.getBoundingClientRect();
-                                    setHolders(holders?.stock === stock ? null : { stock, top: r.bottom + 6, left: r.left });
+                                    setHolders(holders?.stock === stock ? null : { stock, top: r.top, bottom: r.bottom, left: r.left });
                                   }}
-                                  className="shrink-0 flex items-center -space-x-0.5 p-1 -m-1 rounded-full hover:bg-neutral-100 dark:hover:bg-white/10">
+                                  className="shrink-0 flex items-center gap-1 p-1 -m-1 rounded-full hover:bg-neutral-100 dark:hover:bg-white/10">
                                   {stock.profile_breakdown.map((pb: any, idx: number) => (
                                     <span key={`stock-pb-dot-${pb.profile_id}-${idx}`}
-                                      className={`w-2 h-2 rounded-full ring-2 ring-white dark:ring-surface ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-indigo-500"}`} />
+                                      className={`w-2 h-2 rounded-full ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-pink-500"}`} />
                                   ))}
                                 </button>
                               )}
@@ -1302,27 +1303,42 @@ export default function StocksPage() {
                   })()}
                 </table>
               </div>
-              {holders && (
-                <div data-holders role="dialog" aria-label={`${holders.stock.symbol} holders`}
-                  style={{ top: holders.top, left: Math.min(holders.left, window.innerWidth - 230) }}
-                  className="fixed z-50 w-56 p-3 rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-xl">
-                  <p className="text-[10px] uppercase tracking-wider font-semibold text-neutral-400 mb-2">{holders.stock.symbol} · held by</p>
-                  <div className="space-y-1.5">
-                    {holders.stock.profile_breakdown.map((pb: any, idx: number) => {
-                      const share = holders.stock.value > 0 ? (pb.value / holders.stock.value) * 100 : 0;
-                      return (
-                        <div key={`pop-${pb.profile_id}-${idx}`} className="flex items-center gap-2 text-xs">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-indigo-500"}`} />
-                          <span className="flex-1 truncate text-neutral-700 dark:text-neutral-300">{pb.profile_name}</span>
-                          <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
-                            <PrivacyMask>₹{Math.round(pb.value).toLocaleString("en-IN")}</PrivacyMask>
-                          </span>
-                          <span className="w-9 text-right tabular-nums text-neutral-400">{share.toFixed(0)}%</span>
-                        </div>
-                      );
-                    })}
+              {/* Portal to <body>: an animated (transformed) parent would otherwise move a fixed popover */}
+              {holders && createPortal(
+                <>
+                  {/* Phones: bottom sheet with a backdrop; larger screens: popover next to the dots */}
+                  <div data-holders className="sm:hidden fixed inset-0 z-[60] bg-black/30" onClick={() => setHolders(null)} />
+                  <div data-holders role="dialog" aria-label={`${holders.stock.symbol} holders`}
+                    style={window.innerWidth >= 640 ? {
+                      left: Math.max(8, Math.min(holders.left, window.innerWidth - 248)),
+                      ...(holders.bottom + 180 > window.innerHeight ? { bottom: window.innerHeight - holders.top + 6 } : { top: holders.bottom + 6 }),
+                    } : undefined}
+                    className="fixed z-[61] inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-auto sm:w-60 p-4 sm:p-3 rounded-t-2xl sm:rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-[10px] uppercase tracking-wider font-semibold text-neutral-400">{holders.stock.symbol} · held by</p>
+                      <button type="button" onClick={() => setHolders(null)} aria-label="Close"
+                        className="-m-1 p-1 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
+                        <XCircle size={14} />
+                      </button>
+                    </div>
+                    <div className="space-y-2 sm:space-y-1.5">
+                      {holders.stock.profile_breakdown.map((pb: any, idx: number) => {
+                        const share = holders.stock.value > 0 ? (pb.value / holders.stock.value) * 100 : 0;
+                        return (
+                          <div key={`pop-${pb.profile_id}-${idx}`} className="flex items-center gap-2 text-sm sm:text-xs">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-pink-500"}`} />
+                            <span className="flex-1 truncate text-neutral-700 dark:text-neutral-300">{pb.profile_name}</span>
+                            <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
+                              <PrivacyMask>₹{Math.round(pb.value).toLocaleString("en-IN")}</PrivacyMask>
+                            </span>
+                            <span className="w-9 text-right tabular-nums text-neutral-400">{share.toFixed(0)}%</span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                </>,
+                document.body,
               )}
               {!hiddenCols.includes("xirr") && filteredStocks.some((st) => st.held_under_one_year) && (
                 <p className="text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
