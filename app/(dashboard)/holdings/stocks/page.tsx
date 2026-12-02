@@ -44,6 +44,9 @@ import {
   Zap,
   Gift,
   RefreshCw,
+  ArrowUp,
+  ArrowDown,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import PortfolioAnalysisCard from "@/components/features/PortfolioAnalysisCard";
@@ -56,6 +59,33 @@ import TradeChargesFields, { EMPTY_CHARGES, chargesPayload } from "@/components/
 import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
 import Select from "@/components/ui/Select";
 import AmountHint from "@/components/ui/AmountHint";
+
+type SortKey = "value" | "symbol" | "pnl" | "quantity" | "day_change_pct" | "day_change" | "ltp" | "avg_price" | "invested" | "pnl_amt" | "xirr";
+const num = (v: any) => (v === null || v === undefined ? -Infinity : Number(v));
+const SORT_VALUE: Record<Exclude<SortKey, "symbol">, (s: any) => number> = {
+  value: (s) => s.value || 0,
+  pnl: (s) => s.pnl_pct || 0,
+  quantity: (s) => s.quantity || 0,
+  day_change_pct: (s) => num(s.day_change_pct),
+  day_change: (s) => num(s.day_change),
+  ltp: (s) => num(s.current_price),
+  avg_price: (s) => num(s.avg_price),
+  invested: (s) => (s.value || 0) - (s.pnl || 0),
+  pnl_amt: (s) => s.pnl || 0,
+  xirr: (s) => num(s.xirr),
+};
+// Compact table columns; users can hide any of them (saved per device).
+const COMPACT_COLUMNS: { key: Exclude<SortKey, "symbol" | "day_change">; label: string }[] = [
+  { key: "ltp", label: "LTP" },
+  { key: "quantity", label: "Shares" },
+  { key: "avg_price", label: "Avg Price" },
+  { key: "invested", label: "Invested" },
+  { key: "value", label: "Current" },
+  { key: "pnl_amt", label: "P&L" },
+  { key: "pnl", label: "Returns %" },
+  { key: "day_change_pct", label: "Today" },
+  { key: "xirr", label: "XIRR" },
+];
 
 export default function StocksPage() {
   const { profiles, activeProfileId } = useProfile();
@@ -147,10 +177,22 @@ export default function StocksPage() {
   // Data State
   const [manualStocks, setManualStocks] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<
-    "value" | "symbol" | "pnl" | "quantity" | "day_change_pct" | "day_change"
-  >("value");
+  const [sortBy, setSortBy] = useState<SortKey>("value");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  // Click a column header: same column flips the order, a new column starts High to Low (A-Z for names).
+  const toggleSort = (key: SortKey) => {
+    if (sortBy === key) setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    else { setSortBy(key); setSortOrder(key === "symbol" ? "asc" : "desc"); }
+  };
+  const [hiddenCols, setHiddenCols] = useState<string[]>([]);
+  useEffect(() => {
+    try { setHiddenCols(JSON.parse(localStorage.getItem("stocks_compact_hidden_cols") || "[]")); } catch { /* bad value: show all */ }
+  }, []);
+  const toggleCol = (key: string) => {
+    const next = hiddenCols.includes(key) ? hiddenCols.filter((k) => k !== key) : [...hiddenCols, key];
+    setHiddenCols(next);
+    localStorage.setItem("stocks_compact_hidden_cols", JSON.stringify(next));
+  };
   const [holdingViewTab, setHoldingViewTab] = useState<"holdings" | "analytics">("holdings");
 
   useEffect(() => {
@@ -346,31 +388,12 @@ export default function StocksPage() {
 
     return filtered.sort((a, b) => {
       const direction = sortOrder === "asc" ? 1 : -1;
-
       if (sortBy === "symbol") {
-        return (
-          String(a.symbol || "").localeCompare(String(b.symbol || "")) *
-          direction
-        );
+        return String(a.symbol || "").localeCompare(String(b.symbol || "")) * direction;
       }
-      if (sortBy === "quantity") {
-        return ((a.quantity || 0) - (b.quantity || 0)) * direction;
-      }
-      if (sortBy === "pnl") {
-        return ((a.pnl_pct || 0) - (b.pnl_pct || 0)) * direction;
-      }
-      if (sortBy === "day_change_pct") {
-        const aVal = a.day_change_pct !== null && a.day_change_pct !== undefined ? Number(a.day_change_pct) : -Infinity;
-        const bVal = b.day_change_pct !== null && b.day_change_pct !== undefined ? Number(b.day_change_pct) : -Infinity;
-        return (aVal - bVal) * direction;
-      }
-      if (sortBy === "day_change") {
-        const aVal = a.day_change !== null && a.day_change !== undefined ? Number(a.day_change) : -Infinity;
-        const bVal = b.day_change !== null && b.day_change !== undefined ? Number(b.day_change) : -Infinity;
-        return (aVal - bVal) * direction;
-      }
-
-      return ((a.value || 0) - (b.value || 0)) * direction;
+      const va = SORT_VALUE[sortBy](a);
+      const vb = SORT_VALUE[sortBy](b);
+      return (va === vb ? 0 : va - vb) * direction;
     });
   }, [manualStocks, searchQuery, sortBy, sortOrder]);
 
@@ -881,17 +904,7 @@ export default function StocksPage() {
 
               <Select
                 value={sortBy}
-                onChange={(e) =>
-                  setSortBy(
-                    e.target.value as
-                      | "value"
-                      | "symbol"
-                      | "pnl"
-                      | "quantity"
-                      | "day_change_pct"
-                      | "day_change",
-                  )
-                }
+                onChange={(e) => setSortBy(e.target.value as SortKey)}
                 aria-label="Sort stocks"
                 className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
                 <option value="value">Sort: Value</option>
@@ -899,15 +912,19 @@ export default function StocksPage() {
                 <option value="day_change">Sort: Daily P&amp;L (₹)</option>
                 <option value="pnl">Sort: Overall P&amp;L (%)</option>
                 <option value="quantity">Sort: Quantity</option>
-                <option value="symbol">Sort: Symbol (A-Z)</option>
+                <option value="symbol">Sort: Name</option>
+                <option value="ltp">Sort: LTP</option>
+                <option value="invested">Sort: Invested</option>
+                <option value="pnl_amt">Sort: Overall P&amp;L (₹)</option>
+                <option value="xirr">Sort: XIRR</option>
               </Select>
               <Select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}
                 aria-label="Sort order"
                 className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
-                <option value="desc">High to Low</option>
-                <option value="asc">Low to High</option>
+                <option value="desc">{sortBy === "symbol" ? "Z to A" : "High to Low"}</option>
+                <option value="asc">{sortBy === "symbol" ? "A to Z" : "Low to High"}</option>
               </Select>
             </div>
           </div>
@@ -1106,161 +1123,90 @@ export default function StocksPage() {
         <div className="grid gap-4">
           {viewMode === "compact" ? (
             <div className="space-y-2">
-              {/* Mobile Scroll Hint Banner */}
-              <div className="sm:hidden flex items-center justify-between px-3 py-1.5 rounded-xl bg-primary-50/70 dark:bg-primary-500/10 border border-primary-200/50 dark:border-primary-500/20 text-xs text-primary-800 dark:text-primary-300">
-                <span className="flex items-center gap-1.5 text-[11px] font-medium">
-                  <ArrowRight size={13} className="text-primary-600 dark:text-primary-400 shrink-0" />
-                  <span>Swipe table left to view Invested, Gain &amp; Returns</span>
-                </span>
-                <span className="text-[10px] font-bold bg-white dark:bg-white/10 px-1.5 py-0.5 rounded-md text-primary-700 dark:text-primary-300 shadow-xs shrink-0">
-                  ⇄ Swipe
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="sm:hidden text-[11px] font-medium text-primary-700 dark:text-primary-300">⇄ Swipe the table for more columns</span>
+                {/* Column picker: users choose which columns the compact table shows */}
+                <details className="relative ml-auto">
+                  <summary className="list-none cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-xs font-bold text-neutral-600 dark:text-neutral-300">
+                    <SlidersHorizontal size={13} /> Columns
+                  </summary>
+                  <div className="absolute right-0 z-20 mt-1 w-44 p-2 rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-lg space-y-1">
+                    {COMPACT_COLUMNS.map((c) => (
+                      <label key={c.key} className="flex items-center gap-2 px-1.5 py-1 rounded-md text-xs text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5 cursor-pointer">
+                        <input type="checkbox" checked={!hiddenCols.includes(c.key)} onChange={() => toggleCol(c.key)} className="accent-primary-600" />
+                        {c.label}
+                      </label>
+                    ))}
+                  </div>
+                </details>
               </div>
 
-              <div className="overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
-                <div className="grid gap-3 min-w-[760px]">
-                  {filteredStocks.map((stock) => {
-                    const invested = stock.value - (stock.pnl || 0);
-                    const gain = stock.pnl || 0;
-                    const isPositive = stock.pnl_pct >= 0;
-                    const isDayPositive = stock.day_change >= 0;
-
-                    return (
-                      <Link
-                        key={stock.id || stock.symbol}
-                        href={`/holdings/stocks/${encodeURIComponent(stock.symbol)}`}
-                        className="flex flex-col p-4 bg-white dark:bg-surface border border-neutral-200/80 dark:border-white/[0.06] rounded-2xl gap-3 hover:border-primary-500/20 hover:shadow-md cursor-pointer transition-all duration-300"
-                      >
-                        {/* Row 1 */}
-                        <div className="flex justify-between items-center gap-4 text-sm font-semibold">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-neutral-900 dark:text-white font-bold text-[15px] truncate max-w-[280px]">
-                                {stock.symbol}
-                              </span>
-                              {(() => {
-                                const cap = getStockCapTier(stock.market_cap);
-                                if (!cap) return null;
-                                return (
-                                  <span className={`px-2 py-0.5 rounded-md text-[9px] font-semibold border ${cap.color} shrink-0`}>
-                                    {cap.label}
-                                  </span>
-                                );
-                              })()}
-                              {stock.sector && (
-                                <span className="px-2 py-0.5 rounded-md bg-primary-50 dark:bg-primary-500/10 text-[9px] font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400 border border-primary-200/40 dark:border-primary-500/15 shrink-0">
-                                  {stock.sector}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-neutral-400 mt-0.5 truncate">
-                              {stock.company_name !== stock.symbol ? stock.company_name : "Equity Share"}
-                            </p>
-                            {stock.profile_breakdown && stock.profile_breakdown.length > 0 && (
-                              <div className="mt-1.5 flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
-                                {stock.profile_breakdown.map((pb: any, idx: number) => {
-                                  const relation = getRelationForProfile(pb.profile_id);
-                                  const formattedValue = pb.value >= 100000
-                                    ? `₹${(pb.value / 100000).toFixed(2)}L`
-                                    : `₹${pb.value.toLocaleString("en-IN")}`;
-                                  return (
-                                    <span
-                                      key={`stock-pb-compact-${pb.profile_id}-${idx}`}
-                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${getProfileBadgeColor(
-                                        relation
-                                      )}`}
-                                    >
-                                      <span className="truncate max-w-[70px]">{pb.profile_name}</span>
-                                      <span className="opacity-60">•</span>
-                                      <span>{formattedValue}</span>
-                                    </span>
-                                  );
-                                })}
-                              </div>
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
+                <table className="w-full text-xs sm:text-sm bg-white dark:bg-surface border border-neutral-200/80 dark:border-white/[0.06] rounded-2xl border-separate border-spacing-0 overflow-hidden">
+                  <thead>
+                    <tr className="text-[10px] uppercase tracking-wider text-neutral-400">
+                      {[{ key: "symbol" as SortKey, label: "Stock" }, ...COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key))].map((c) => (
+                        <th
+                          key={c.key}
+                          aria-sort={sortBy === c.key ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
+                          className={`px-3 py-2 font-semibold whitespace-nowrap border-b border-neutral-100 dark:border-white/5 ${c.key === "symbol" ? "text-left sticky left-0 bg-white dark:bg-surface z-10" : "text-right"}`}>
+                          <button type="button" onClick={() => toggleSort(c.key)} className={`inline-flex items-center gap-0.5 uppercase hover:text-neutral-700 dark:hover:text-neutral-200 ${sortBy === c.key ? "text-primary-600 dark:text-primary-400" : ""}`}>
+                            {c.label}
+                            {sortBy === c.key && (sortOrder === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
+                          </button>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredStocks.map((stock) => {
+                      const invested = stock.value - (stock.pnl || 0);
+                      const gain = stock.pnl || 0;
+                      const tone = (v: number | null | undefined) => (v === null || v === undefined ? "text-neutral-500" : v >= 0 ? "text-emerald-500" : "text-red-500");
+                      const signed = (v: number | null | undefined) => (v === null || v === undefined ? "--" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+                      const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+                      const short = Boolean(stock.held_under_one_year);
+                      const x = stock.xirr === undefined || stock.xirr === null ? null : rateToShow(stock.xirr, stock.pnl_pct, short);
+                      const cells: Record<string, React.ReactNode> = {
+                        ltp: (
+                          <span title={stock.live_price === false ? "We could not find a live price for this symbol. Value uses the last price we had." : undefined}
+                            className={stock.live_price === false ? "text-amber-600 dark:text-amber-400" : ""}>
+                            {/* BUG-098: the price job finds no price for this symbol */}
+                            ₹{stock.current_price?.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                            {stock.live_price === false && activeProfileId !== "all" && (
+                              <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFixStock(stock); }}
+                                className="ml-1.5 text-[11px] font-bold text-primary-600 dark:text-primary-400 underline">Fix</button>
                             )}
-                          </div>
-                          <div className="flex gap-6 justify-end items-center text-right shrink-0">
-                            <div className="w-24">
-                              <p className="text-[9px] uppercase tracking-wider text-neutral-400 font-medium">Invested</p>
-                              <p className="text-neutral-700 dark:text-neutral-300 font-semibold text-xs sm:text-sm">
-                                <PrivacyMask>₹{invested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
-                              </p>
-                            </div>
-                            <div className="w-24">
-                              <p className="text-[9px] uppercase tracking-wider text-neutral-400 font-medium">Gain</p>
-                              <p className={`font-bold text-xs sm:text-sm ${gain >= 0 ? "text-emerald-500" : "text-red-500"}`}>
-                                <PrivacyMask>{gain >= 0 ? "+" : ""}₹{Math.abs(gain).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
-                              </p>
-                            </div>
-                            <div className="w-28">
-                              <p className="text-[9px] uppercase tracking-wider text-neutral-400 font-medium">Current</p>
-                              <p className="text-neutral-900 dark:text-white text-sm sm:text-base font-bold">
-                                <PrivacyMask>₹{stock.value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Row 2 */}
-                        <div className="flex justify-between items-center gap-4 text-[11px] text-neutral-500 dark:text-neutral-400 border-t border-neutral-100 dark:border-white/5 pt-2">
-                          <div className="flex gap-6 items-center flex-wrap">
-                            <div title={stock.live_price === false ? "We could not find a live price for this symbol. Value uses the last price we had." : undefined}>
-                              {/* BUG-098: the price job finds no price for this symbol */}
-                              <span className={stock.live_price === false ? "text-amber-600 dark:text-amber-400 mr-1" : "text-neutral-400 mr-1"}>
-                                {stock.live_price === false ? "No live price, last:" : "LTP:"}
-                              </span>
-                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">₹{stock.current_price?.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                              {stock.live_price === false && activeProfileId !== "all" && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); setFixStock(stock); }}
-                                  className="ml-2 text-[11px] font-bold text-primary-600 dark:text-primary-400 underline">
-                                  Fix
-                                </button>
-                              )}
-                            </div>
-                            <div>
-                              <span className="text-neutral-400 mr-1">Shares:</span>
-                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">{stock.quantity}</span>
-                            </div>
-                            <div>
-                              <span className="text-neutral-400 mr-1">Avg Price:</span>
-                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">₹{stock.avg_price?.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex gap-6 justify-end items-center text-right shrink-0">
-                            <div className="w-24">
-                              <span className="text-neutral-400 mr-1">P&L:</span>
-                              <span className={`font-bold ${isPositive ? "text-emerald-500" : "text-red-500"}`}>
-                                {isPositive ? "+" : ""}{stock.pnl_pct.toFixed(2)}%
-                              </span>
-                            </div>
-                            <div className="w-24">
-                              <span className="text-neutral-400 mr-1">Today:</span>
-                              <span className={`font-bold ${isDayPositive ? "text-emerald-500" : "text-red-500"}`}>
-                                {isDayPositive ? "+" : ""}{stock.day_change_pct?.toFixed(2)}%
-                              </span>
-                            </div>
-                            {/* BUG-077: plain return, labelled, when held under a year */}
-                            {(() => {
-                              const short = Boolean(stock.held_under_one_year);
-                              const x = stock.xirr === undefined || stock.xirr === null ? null : rateToShow(stock.xirr, stock.pnl_pct, short);
-                              return (
-                                <div className="w-28" title={short ? UNDER_ONE_YEAR_NOTE : undefined}>
-                                  <span className="text-neutral-400 mr-1">{rateLabel("XIRR", short)}:</span>
-                                  <span className={`font-bold ${x !== null ? (x >= 0 ? "text-emerald-500" : "text-red-500") : "text-neutral-500"}`}>
-                                    {x !== null ? `${x.toFixed(2)}%` : "--"}
-                                  </span>
-                                </div>
-                              );
-                            })()}
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
+                          </span>
+                        ),
+                        quantity: stock.quantity,
+                        avg_price: `₹${stock.avg_price?.toLocaleString("en-IN", { minimumFractionDigits: 2 }) ?? "--"}`,
+                        invested: <PrivacyMask>{inr(invested)}</PrivacyMask>,
+                        value: <span className="font-bold text-neutral-900 dark:text-white"><PrivacyMask>{inr(stock.value)}</PrivacyMask></span>,
+                        pnl_amt: <span className={`font-bold ${tone(gain)}`}><PrivacyMask>{gain >= 0 ? "+" : "-"}{inr(Math.abs(gain))}</PrivacyMask></span>,
+                        pnl: <span className={`font-bold ${tone(stock.pnl_pct)}`}>{signed(stock.pnl_pct)}</span>,
+                        day_change_pct: <span className={`font-bold ${tone(stock.day_change_pct)}`}>{signed(stock.day_change_pct)}</span>,
+                        /* BUG-077: plain return, marked, when held under a year */
+                        xirr: <span className={`font-bold ${tone(x)}`} title={short ? UNDER_ONE_YEAR_NOTE : undefined}>{x === null ? "--" : `${x.toFixed(2)}%`}{short && x !== null ? "*" : ""}</span>,
+                      };
+                      const href = `/holdings/stocks/${encodeURIComponent(stock.symbol)}`;
+                      return (
+                        <tr key={stock.id || stock.symbol} className="group hover:bg-neutral-50 dark:hover:bg-surface-highlight">
+                          <td className="px-3 py-2.5 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 max-w-[180px]">
+                            <Link href={href} className="block font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate" title={stock.company_name}>
+                              {stock.symbol}
+                            </Link>
+                          </td>
+                          {COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
+                            <td key={c.key} className="px-3 py-2.5 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
+                              <Link href={href} className="block">{cells[c.key]}</Link>
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           ) : (
