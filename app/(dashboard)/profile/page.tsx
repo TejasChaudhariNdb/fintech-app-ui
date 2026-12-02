@@ -210,7 +210,6 @@ export default function ProfilePage() {
   const [isStandalone, setIsStandalone] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [showCustomizeAssetsModal, setShowCustomizeAssetsModal] = useState(false);
-  const { preferences: assetPrefs, updatePreferences: setAssetPrefs } = useAssetPreferences();
   const [expandedSections, setExpandedSections] = useState({
     account: true,
     familyProfiles: true,
@@ -223,6 +222,10 @@ export default function ProfilePage() {
 
   // Family Profile State
   const { profiles, refreshProfiles, setDefault, activeProfileId, changeActiveProfile } = useProfile();
+  // Same as Customize on Home: the choice belongs to the profile selected at the top (or All Family).
+  const { preferences: assetPrefs, updatePreferences: setAssetPrefs } = useAssetPreferences(activeProfileId);
+  const assetScopeName =
+    activeProfileId === "all" ? "All Family" : profiles.find((p) => String(p.id) === activeProfileId)?.name;
   const [showAddFamilyProfileModal, setShowAddFamilyProfileModal] = useState(false);
   const [familyRelationChoice, setFamilyRelationChoice] = useState("");
   const [newFamilyName, setNewFamilyName] = useState("");
@@ -1309,8 +1312,8 @@ export default function ProfilePage() {
                 <div>
                   <p className="text-sm font-semibold text-neutral-900 dark:text-white">What counts in net worth</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    {profiles.length > 1
-                      ? "Pick the asset types for the All Family total"
+                    {profiles.length > 1 && assetScopeName
+                      ? `Pick the asset types for ${assetScopeName}`
                       : "Pick the asset types to include"}
                   </p>
                 </div>
@@ -2466,8 +2469,8 @@ export default function ProfilePage() {
         isOpen={showCustomizeAssetsModal}
         onClose={() => setShowCustomizeAssetsModal(false)}
         preferences={assetPrefs}
-        scopeLabel={profiles.length > 1 ? "All Family" : undefined}
-        scopeHint="To change one family member, pick them at the top of Home and tap Customize there."
+        scopeLabel={profiles.length > 1 ? assetScopeName : undefined}
+        scopeHint="Each family member and All Family keep their own choice. Pick another one at the top to change theirs."
         onSave={(newPrefs) => {
           setAssetPrefs(newPrefs);
           showToast("Asset preferences updated successfully", "success");
