@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import {
   MF_CATEGORY_OPTIONS,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/mfFilters";
 import MfXirrChart from "@/components/features/MfXirrChart";
 import SchemeCard from "@/components/features/SchemeCard";
+import { ColumnPicker, HolderDots, HoldersLegend, SortHeader, useHiddenColumns } from "@/components/features/HoldingsTableParts";
 import Card from "@/components/ui/Card";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import ShareStockModal from "@/components/features/ShareStockModal";
@@ -31,12 +33,29 @@ import MutualFundJourneyChart from "@/components/features/MutualFundJourneyChart
 import OnboardingWizard from "@/components/features/OnboardingWizard";
 import MutualFundsZeroState from "@/components/features/MutualFundsZeroState";
 import { useProfile } from "@/context/ProfileContext";
-import { rateLabel, rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
+import { rateToShow, UNDER_ONE_YEAR_NOTE } from "@/lib/returnsDisplay";
 import Select from "@/components/ui/Select";
 import AmountHint from "@/components/ui/AmountHint";
 
 const COLORS = ["#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6"];
 const SCHEME_CHART_LIMIT = 5;
+
+type MfSortKey =
+  | "xirr" | "cagr" | "dayChangePct" | "dayChange" | "gains" | "profit" | "value" | "name"
+  | "rank" | "categoryRank" | "overallRank" | "invested" | "units" | "nav" | "avg_price";
+
+// Compact table columns (keys are sort keys); users can hide any of them (saved per device).
+const MF_COLUMNS: { key: MfSortKey; label: string }[] = [
+  { key: "nav", label: "NAV" },
+  { key: "units", label: "Units" },
+  { key: "avg_price", label: "Avg NAV" },
+  { key: "invested", label: "Invested" },
+  { key: "value", label: "Current" },
+  { key: "profit", label: "P&L" },
+  { key: "gains", label: "Returns %" },
+  { key: "dayChangePct", label: "Today" },
+  { key: "xirr", label: "XIRR" },
+];
 
 export default function MutualFundsPage() {
   const router = useRouter();
@@ -49,15 +68,6 @@ export default function MutualFundsPage() {
     return found ? found.relation : "other";
   };
 
-  const getProfileBadgeColor = (relation: string) => {
-    const rel = relation.toUpperCase();
-    if (rel === "SELF") return "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20";
-    if (rel === "MOTHER") return "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20";
-    if (rel === "FATHER") return "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20";
-    if (rel === "SPOUSE") return "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20";
-    if (rel === "CHILD") return "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20";
-    return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20";
-  };
 
   // Toast State
   const [toast, setToast] = useState({
@@ -88,20 +98,14 @@ export default function MutualFundsPage() {
 
   // Filter & Search State
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<
-    | "xirr"
-    | "cagr"
-    | "dayChangePct"
-    | "dayChange"
-    | "gains"
-    | "profit"
-    | "value"
-    | "name"
-    | "rank"
-    | "categoryRank"
-    | "overallRank"
-  >("xirr");
+  const [sortBy, setSortBy] = useState<MfSortKey>("xirr");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  // Header click: same column flips the order; a new column starts at "desc" (High to Low, or A-Z for name).
+  const toggleSort = (key: MfSortKey) => {
+    if (sortBy === key) setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    else { setSortBy(key); setSortOrder("desc"); }
+  };
+  const { hidden: hiddenCols, toggle: toggleCol, reset: resetCols } = useHiddenColumns("mf_compact_hidden_cols");
   const [hideZeroBalance, setHideZeroBalance] = useState(false);
   // BUG-036: show only zero-value funds (to find old entries to clean up). Opposite of hideZeroBalance.
   const [showOnlyZero, setShowOnlyZero] = useState(false);
@@ -239,6 +243,7 @@ export default function MutualFundsPage() {
     const allowedSorts = [
       "xirr", "dayChangePct", "dayChange", "gains", "profit",
       "value", "name", "rank", "categoryRank", "overallRank",
+      "invested", "units", "nav", "avg_price",
     ];
     if (savedSort && allowedSorts.includes(savedSort)) {
       setSortBy(savedSort as typeof sortBy);
@@ -449,6 +454,14 @@ export default function MutualFundsPage() {
         comparison = (b.day_change_pct ?? 0) - (a.day_change_pct ?? 0);
       } else if (sortBy === "dayChange") {
         comparison = (b.day_change ?? 0) - (a.day_change ?? 0);
+      } else if (sortBy === "invested") {
+        comparison = (b.current - (b.profit ?? 0)) - (a.current - (a.profit ?? 0));
+      } else if (sortBy === "units") {
+        comparison = (b.units ?? 0) - (a.units ?? 0);
+      } else if (sortBy === "nav") {
+        comparison = (b.nav ?? 0) - (a.nav ?? 0);
+      } else if (sortBy === "avg_price") {
+        comparison = (b.avg_price ?? 0) - (a.avg_price ?? 0);
       } else if (sortBy === "categoryRank" || (sortBy as string) === "rank") {
         const catCompare = (a.category_label || "").localeCompare(b.category_label || "");
         if (catCompare !== 0) return catCompare;
@@ -1077,21 +1090,7 @@ export default function MutualFundsPage() {
             <div className="flex items-center gap-1.5">
               <Select
                 value={sortBy}
-                onChange={(e) =>
-                  setSortBy(
-                    e.target.value as
-                      | "xirr"
-                      | "cagr"
-                      | "dayChangePct"
-                      | "dayChange"
-                      | "gains"
-                      | "profit"
-                      | "value"
-                      | "name"
-                      | "categoryRank"
-                      | "overallRank",
-                  )
-                }
+                onChange={(e) => setSortBy(e.target.value as MfSortKey)}
                 aria-label="Sort schemes"
                 className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none cursor-pointer">
                 <option value="xirr">Sort: XIRR (%)</option>
@@ -1100,6 +1099,7 @@ export default function MutualFundsPage() {
                 <option value="gains">Sort: Overall Return (%)</option>
                 <option value="profit">Sort: Overall Profit (₹)</option>
                 <option value="value">Sort: Current Value</option>
+                <option value="invested">Sort: Invested</option>
                 <option value="name">Sort: Name (A-Z)</option>
                 <option value="categoryRank">Sort: Category Rank</option>
                 <option value="overallRank">Sort: Overall Rank</option>
@@ -1179,138 +1179,112 @@ export default function MutualFundsPage() {
           {filteredSchemes.length > 0 ? (
             viewMode === "compact" ? (
               <div className="space-y-2">
-                {/* Mobile scroll indicator banner */}
-                <div className="sm:hidden px-3 py-1.5 bg-neutral-100/90 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 rounded-xl text-[11px] font-medium text-neutral-500 dark:text-neutral-400 flex items-center justify-between">
-                  <span>⇄ Swipe table left to view Invested, Gain &amp; Returns</span>
-                  <span className="text-[10px] text-primary-600 dark:text-primary-400 font-semibold">Scrollable</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="sm:hidden text-[11px] font-medium text-primary-700 dark:text-primary-300">⇄ Swipe for more</span>
+                  {activeProfileId === "all" && (
+                    <HoldersLegend holders={Array.from(new Set(filteredSchemes.flatMap((s) => (s.profile_breakdown || []).map((pb: any) => pb.profile_id as number))))
+                      .map((id) => ({ id, name: profiles.find((pr) => pr.id === id)?.name ?? "Member", relation: getRelationForProfile(id) }))} />
+                  )}
+                  <ColumnPicker columns={MF_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
                 </div>
 
-                <div className="overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
-                  <div className="grid gap-3 min-w-[840px]">
-                  {filteredSchemes.map((scheme) => {
-                    const invested = scheme.current - (scheme.profit || 0);
-                    const gain = scheme.profit || 0;
-                    const isPositive = scheme.return_pct >= 0;
-                    const isDayPositive = scheme.day_change >= 0;
-                    
-                    return (
-                      <div
-                        key={scheme.scheme_id}
-                        onClick={() => router.push(`/holdings/${scheme.scheme_id}`)}
-                        className="flex flex-col p-4 bg-white dark:bg-surface border border-neutral-200/80 dark:border-white/[0.06] rounded-2xl gap-3 hover:border-primary-500/20 hover:shadow-md cursor-pointer transition-all duration-300"
-                      >
-                        {/* Row 1 */}
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 sm:gap-4 text-sm font-semibold">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-neutral-900 dark:text-white font-bold text-sm sm:text-[15px] truncate max-w-full sm:max-w-[280px]">
-                                {scheme.scheme}
-                              </span>
-                              {scheme.category_label && (
-                                <span className="px-2 py-0.5 rounded-md bg-primary-50 dark:bg-primary-500/10 text-[9px] font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400 border border-primary-200/40 dark:border-primary-500/15 shrink-0">
-                                  {scheme.category_label}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-neutral-400 mt-0.5 truncate">{scheme.amc}</p>
-                            {scheme.profile_breakdown && scheme.profile_breakdown.length > 0 && (
-                              <div className="mt-1.5 flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
-                                {scheme.profile_breakdown.map((pb: any, idx: number) => {
-                                  const relation = getRelationForProfile(pb.profile_id);
-                                  const formattedValue = pb.current_value >= 100000 
-                                    ? `₹${(pb.current_value / 100000).toFixed(2)}L`
-                                    : `₹${pb.current_value.toLocaleString("en-IN")}`;
-                                  return (
-                                    <span
-                                      key={`mf-pb-${pb.profile_id}-${idx}`}
-                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${getProfileBadgeColor(
-                                        relation
-                                      )}`}
-                                    >
-                                      <span className="truncate max-w-[70px]">{pb.profile_name}</span>
-                                      <span className="opacity-60">•</span>
-                                      <span>{formattedValue}</span>
-                                    </span>
-                                  );
-                                })}
+                <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
+                  <table className="w-full text-xs sm:text-[13px] tabular-nums bg-white dark:bg-surface border border-neutral-200/80 dark:border-white/[0.06] rounded-2xl border-separate border-spacing-0 overflow-hidden">
+                    <thead>
+                      <tr className="text-[10px] uppercase tracking-wider text-neutral-400 bg-neutral-50/70 dark:bg-white/[0.02]">
+                        {[{ key: "name" as MfSortKey, label: "Fund" }, ...MF_COLUMNS.filter((c) => !hiddenCols.includes(c.key))].map((c) => (
+                          <SortHeader key={c.key} label={c.label} active={sortBy === c.key}
+                            // "name" sorts A-Z when the order is "desc" (see the sort above)
+                            ascending={c.key === "name" ? sortOrder === "desc" : sortOrder === "asc"}
+                            onClick={() => toggleSort(c.key)} sticky={c.key === "name"} />
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredSchemes.map((scheme) => {
+                        const invested = scheme.current - (scheme.profit || 0);
+                        const gain = scheme.profit || 0;
+                        const tone = (v: number | null | undefined) => (v === null || v === undefined ? "text-neutral-500" : v >= 0 ? "text-emerald-500" : "text-red-500");
+                        const signed = (v: number | null | undefined) => (v === null || v === undefined ? "--" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+                        const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+                        const price = (v: number | null | undefined) => (v === null || v === undefined ? "--" : `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+                        const short = Boolean(scheme.held_under_one_year);
+                        const x = scheme.xirr === undefined || scheme.xirr === null ? null : rateToShow(scheme.xirr, scheme.return_pct, short);
+                        const cells: Record<string, React.ReactNode> = {
+                          nav: price(scheme.nav),
+                          units: scheme.units?.toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) ?? "--",
+                          avg_price: price(scheme.avg_price),
+                          invested: <PrivacyMask>{inr(invested)}</PrivacyMask>,
+                          value: <span className="font-bold text-neutral-900 dark:text-white"><PrivacyMask>{inr(scheme.current)}</PrivacyMask></span>,
+                          profit: <span className={`font-bold ${tone(gain)}`}><PrivacyMask>{gain >= 0 ? "+" : "-"}{inr(Math.abs(gain))}</PrivacyMask></span>,
+                          gains: <span className={`font-semibold ${tone(scheme.return_pct)}`}>{signed(scheme.return_pct)}</span>,
+                          dayChangePct: <span className={`font-semibold ${tone(scheme.day_change_pct)}`}>{signed(scheme.day_change_pct)}</span>,
+                          /* BUG-072: plain return, tagged, when held under a year */
+                          xirr: (
+                            <span className={`font-semibold ${tone(x)}`} title={short ? UNDER_ONE_YEAR_NOTE : undefined}>
+                              {x === null ? "--" : `${x.toFixed(2)}%`}
+                              {short && x !== null && <span className="ml-1 px-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold text-neutral-500 dark:text-neutral-400 align-middle">&lt;1y</span>}
+                            </span>
+                          ),
+                        };
+                        return (
+                          <tr key={scheme.scheme_id} onClick={() => router.push(`/holdings/${scheme.scheme_id}`)}
+                            className="group cursor-pointer hover:bg-neutral-50 dark:hover:bg-surface-highlight">
+                            <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[180px] max-w-[300px]">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Link href={`/holdings/${scheme.scheme_id}`} onClick={(e) => e.stopPropagation()}
+                                  className="font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate"
+                                  title={[scheme.scheme, scheme.amc, scheme.category_label].filter(Boolean).join(" · ")}>
+                                  {scheme.scheme}
+                                </Link>
+                                {activeProfileId === "all" && scheme.profile_breakdown?.length > 0 && (
+                                  <HolderDots title={scheme.scheme} holders={scheme.profile_breakdown.map((pb: any) => ({
+                                    id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.current_value || 0,
+                                  }))} />
+                                )}
                               </div>
-                            )}
-                          </div>
-                          <div className="flex justify-between sm:justify-end items-center text-right shrink-0 gap-3 sm:gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-100 dark:border-white/5">
-                            <div className="flex-1 sm:flex-initial sm:w-24 text-left sm:text-right">
-                              <p className="text-[9px] uppercase tracking-wider text-neutral-400 font-medium">Invested</p>
-                              <p className="text-neutral-700 dark:text-neutral-300 font-semibold text-xs sm:text-sm">
-                                <PrivacyMask>₹{invested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
-                              </p>
-                            </div>
-                            <div className="flex-1 sm:flex-initial sm:w-24 text-center sm:text-right">
-                              <p className="text-[9px] uppercase tracking-wider text-neutral-400 font-medium">Gain</p>
-                              <p className={`font-bold text-xs sm:text-sm ${gain >= 0 ? "text-emerald-500" : "text-red-500"}`}>
-                                <PrivacyMask>{gain >= 0 ? "+" : ""}₹{Math.abs(gain).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
-                              </p>
-                            </div>
-                            <div className="flex-1 sm:flex-initial sm:w-28 text-right">
-                              <p className="text-[9px] uppercase tracking-wider text-neutral-400 font-medium">Current</p>
-                              <p className="text-neutral-900 dark:text-white text-xs sm:text-base font-bold">
-                                <PrivacyMask>₹{scheme.current.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</PrivacyMask>
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Row 2 */}
-                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 text-[11px] text-neutral-500 dark:text-neutral-400 border-t border-neutral-100 dark:border-white/5 pt-2">
-                          <div className="flex gap-4 sm:gap-5 items-center flex-wrap">
-                            <div>
-                              <span className="text-neutral-400 mr-1">NAV:</span>
-                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">₹{scheme.nav.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                            </div>
-                            <div>
-                              <span className="text-neutral-400 mr-1">Units:</span>
-                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">{scheme.units?.toFixed(3)}</span>
-                            </div>
-                            <div>
-                              <span className="text-neutral-400 mr-1">Avg Price:</span>
-                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">₹{scheme.avg_price?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex gap-4 sm:gap-5 justify-between sm:justify-end items-center text-right w-full sm:w-auto">
-                            <div>
-                              <span className="text-neutral-400 mr-1">Return:</span>
-                              <span className={`font-bold ${isPositive ? "text-emerald-500" : "text-red-500"}`}>
-                                {isPositive ? "+" : ""}{scheme.return_pct.toFixed(2)}%
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-neutral-400 mr-1">Today:</span>
-                              <span className={`font-bold ${isDayPositive ? "text-emerald-500" : "text-red-500"}`}>
-                                {isDayPositive ? "+" : ""}{scheme.day_change_pct.toFixed(2)}%
-                              </span>
-                            </div>
-                            {/* BUG-072: plain return, labelled, when held under a year */}
-                            {(() => {
-                              const short = Boolean(scheme.held_under_one_year);
-                              const x = scheme.xirr === undefined || scheme.xirr === null ? null : rateToShow(scheme.xirr, scheme.return_pct, short);
-                              return (
-                                <>
-                                  <div title={short ? UNDER_ONE_YEAR_NOTE : undefined}>
-                                    <span className="text-neutral-400 mr-1">{rateLabel("XIRR", short)}:</span>
-                                    <span className={`font-bold ${x !== null ? (x >= 0 ? "text-emerald-500" : "text-red-500") : "text-neutral-500"}`}>
-                                      {x !== null ? `${x.toFixed(2)}%` : "--"}
-                                    </span>
-                                  </div>
-                                </>
-                              );
-                            })()}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                            </td>
+                            {MF_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
+                              <td key={c.key} className="px-3 py-2 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
+                                {cells[c.key]}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    {filteredSchemes.length > 1 && (() => {
+                      const tInvested = filteredSchemes.reduce((sum, s) => sum + (s.current || 0) - (s.profit || 0), 0);
+                      const tValue = filteredSchemes.reduce((sum, s) => sum + (s.current || 0), 0);
+                      const tGain = tValue - tInvested;
+                      const tPct = tInvested > 0 ? (tGain / tInvested) * 100 : null;
+                      const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+                      const totals: Record<string, React.ReactNode> = {
+                        invested: <PrivacyMask>{inr(tInvested)}</PrivacyMask>,
+                        value: <PrivacyMask>{inr(tValue)}</PrivacyMask>,
+                        profit: <span className={tGain >= 0 ? "text-emerald-500" : "text-red-500"}><PrivacyMask>{tGain >= 0 ? "+" : "-"}{inr(Math.abs(tGain))}</PrivacyMask></span>,
+                        gains: tPct === null ? "--" : <span className={tPct >= 0 ? "text-emerald-500" : "text-red-500"}>{tPct >= 0 ? "+" : ""}{tPct.toFixed(2)}%</span>,
+                      };
+                      return (
+                        <tfoot>
+                          <tr className="bg-neutral-50/70 dark:bg-white/[0.02] font-bold text-neutral-900 dark:text-white">
+                            <td className="px-3 py-2.5 sticky left-0 z-10 bg-neutral-50 dark:bg-surface text-xs">Total <span className="font-medium text-neutral-400">({filteredSchemes.length})</span></td>
+                            {MF_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
+                              <td key={c.key} className="px-3 py-2.5 text-right whitespace-nowrap">{totals[c.key] ?? ""}</td>
+                            ))}
+                          </tr>
+                        </tfoot>
+                      );
+                    })()}
+                  </table>
                 </div>
+                {!hiddenCols.includes("xirr") && filteredSchemes.some((s) => s.held_under_one_year) && (
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
+                    <span className="px-1 mr-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold">&lt;1y</span>
+                    Held under 1 year: XIRR shows the plain return, not a yearly rate.
+                  </p>
+                )}
               </div>
-            </div>
           ) : (
               filteredSchemes.map((scheme) => (
                 <SchemeCard
