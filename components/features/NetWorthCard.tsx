@@ -309,27 +309,28 @@ export default function NetWorthCard({
       })
     : "Never";
 
-  const [nextRefreshText, setNextRefreshText] = React.useState("10:35 AM / 1:35 PM / 6:35 PM");
+  const [nextRefreshText, setNextRefreshText] = React.useState("10:45 AM / 4:45 PM / 11:45 PM");
 
   React.useEffect(() => {
     const calculateText = () => {
       const now = new Date();
 
-      // Mon-Fri at 10:35 AM, 1:35 PM, 6:35 PM IST (5:05, 8:05, 13:05 UTC)
+      // Must match the Railway "Data refresh" cron `15 5,11,18 * * 1-6` (UTC):
+      // Mon-Sat at 10:45 AM, 4:45 PM, 11:45 PM IST. All three fall on the same day in UTC and IST.
       const runs = [
-        [5, 5],
-        [8, 5],
-        [13, 5],
+        [5, 15],
+        [11, 15],
+        [18, 15],
       ];
 
       const targets: Date[] = [];
-      for (let days = 0; days <= 4; days++) {
+      for (let days = 0; days <= 2; days++) {
         for (const [h, m] of runs) {
           const d = new Date(now);
           d.setUTCDate(d.getUTCDate() + days);
           d.setUTCHours(h, m, 0, 0);
-          // Skip weekends (0 = Sun, 6 = Sat)
-          if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && d.getTime() > now.getTime()) {
+          // No runs on Sunday (0)
+          if (d.getUTCDay() !== 0 && d.getTime() > now.getTime()) {
             targets.push(d);
           }
         }
@@ -337,7 +338,7 @@ export default function NetWorthCard({
 
       targets.sort((a, b) => a.getTime() - b.getTime());
       const nextTarget = targets[0];
-      if (!nextTarget) return "10:35 AM";
+      if (!nextTarget) return "10:45 AM";
 
       const diffMinutes = Math.round((nextTarget.getTime() - now.getTime()) / 60000);
       const countdownText = diffMinutes < 60 ? `in ${diffMinutes}m` : `in ${Math.round(diffMinutes / 60)}h`;
