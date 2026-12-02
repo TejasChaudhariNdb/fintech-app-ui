@@ -873,7 +873,21 @@ export default function HomePage() {
     familySummary !== null &&
     !hasAnyFamilyAsset;
 
-  if (isProfileEmpty || isFamilyEmpty) {
+  // The view above can be ₹0 for a user who is not new: holdings on another family profile,
+  // or asset classes switched off in Customize. Welcome is only for an account with nothing in it.
+  const otherProfileHasHoldings = profiles.some(
+    (p) => (p.portfolio_count || 0) > 0 || (p.holding_count || 0) > 0,
+  );
+  const prefSets: (Record<string, boolean> | undefined)[] = [
+    userProfile?.asset_preferences,
+    ...Object.values(userProfile?.asset_preferences_by_profile || {}),
+  ] as (Record<string, boolean> | undefined)[];
+  const assetClassSwitchedOff = prefSets.some(
+    (prefs) =>
+      prefs && Object.entries(prefs).some(([k, v]) => k !== "show_insurance_cover" && v === false),
+  );
+
+  if ((isProfileEmpty || isFamilyEmpty) && !otherProfileHasHoldings && !assetClassSwitchedOff) {
     return (
       <OnboardingWizard
         userProfile={userProfile}
