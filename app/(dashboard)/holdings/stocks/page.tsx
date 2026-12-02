@@ -189,6 +189,17 @@ export default function StocksPage() {
   };
   const [hiddenCols, setHiddenCols] = useState<string[]>([]);
   const colPickerRef = useRef<HTMLDetailsElement>(null);
+  // Holder popover in the compact table; fixed-positioned so the scrolling table can't clip it.
+  const [holders, setHolders] = useState<{ stock: any; top: number; left: number } | null>(null);
+  useEffect(() => {
+    if (!holders) return;
+    const close = (e: Event) => {
+      if (!(e.target instanceof Element && e.target.closest("[data-holders]"))) setHolders(null);
+    };
+    document.addEventListener("mousedown", close);
+    window.addEventListener("scroll", close, true);
+    return () => { document.removeEventListener("mousedown", close); window.removeEventListener("scroll", close, true); };
+  }, [holders]);
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (colPickerRef.current?.open && !colPickerRef.current.contains(e.target as Node)) colPickerRef.current.open = false;
@@ -1135,7 +1146,25 @@ export default function StocksPage() {
           {viewMode === "compact" ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="sm:hidden text-[11px] font-medium text-primary-700 dark:text-primary-300">⇄ Swipe the table for more columns</span>
+                <span className="sm:hidden text-[11px] font-medium text-primary-700 dark:text-primary-300">⇄ Swipe for more</span>
+                {activeProfileId === "all" && (() => {
+                  const ids = Array.from(new Set(filteredStocks.flatMap((st) => (st.profile_breakdown || []).map((pb: any) => pb.profile_id))));
+                  if (ids.length < 2) return null;
+                  return (
+                    <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                      {ids.map((id) => {
+                        const p = profiles.find((pr) => pr.id === id);
+                        return (
+                          <span key={`legend-${id}`} className="inline-flex items-center gap-1.5">
+                            <span className={`w-2 h-2 rounded-full ${PROFILE_DOT[getRelationForProfile(id).toUpperCase()] ?? "bg-indigo-500"}`} />
+                            {p?.name ?? "Member"}
+                          </span>
+                        );
+                      })}
+                      <span className="hidden sm:inline text-neutral-400 dark:text-neutral-500">· tap dots for split</span>
+                    </div>
+                  );
+                })()}
                 {/* Column picker: users choose which columns the compact table shows */}
                 <details ref={colPickerRef} className="relative ml-auto">
                   <summary className="list-none cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-xs font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-white/10">
@@ -1216,22 +1245,28 @@ export default function StocksPage() {
                       return (
                         <tr key={stock.id || stock.symbol} className="group hover:bg-neutral-50 dark:hover:bg-surface-highlight">
                           <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[150px] max-w-[240px]">
-                            <Link href={href} className="block font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate" title={stock.company_name}>
-                              {stock.symbol}
-                            </Link>
-                            {/* Who holds it: one quiet line (dot + first name + value), only in All Family view */}
-                            {activeProfileId === "all" && stock.profile_breakdown?.length > 0 && (
-                              <Link href={href} className="mt-0.5 flex items-center gap-2 text-[10px] leading-4 text-neutral-400 dark:text-neutral-500 truncate"
-                                title={stock.profile_breakdown.map((pb: any) => `${pb.profile_name}: ₹${Number(pb.value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`).join("\n")}>
-                                {stock.profile_breakdown.map((pb: any, idx: number) => (
-                                  <span key={`stock-pb-table-${pb.profile_id}-${idx}`} className="inline-flex items-center gap-1 shrink-0">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-indigo-500"}`} />
-                                    <span className="truncate max-w-[56px]">{String(pb.profile_name || "").split(" ")[0]}</span>
-                                    <PrivacyMask>{pb.value >= 100000 ? `₹${(pb.value / 100000).toFixed(1)}L` : `₹${Math.round(pb.value).toLocaleString("en-IN")}`}</PrivacyMask>
-                                  </span>
-                                ))}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Link href={href} className="font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate" title={stock.company_name}>
+                                {stock.symbol}
                               </Link>
-                            )}
+                              {/* Who holds it: one dot per family member (legend above); tap for values */}
+                              {activeProfileId === "all" && stock.profile_breakdown?.length > 0 && (
+                                <button
+                                  type="button"
+                                  data-holders
+                                  aria-label={`Held by ${stock.profile_breakdown.map((pb: any) => pb.profile_name).join(", ")}`}
+                                  onClick={(e) => {
+                                    const r = e.currentTarget.getBoundingClientRect();
+                                    setHolders(holders?.stock === stock ? null : { stock, top: r.bottom + 6, left: r.left });
+                                  }}
+                                  className="shrink-0 flex items-center -space-x-0.5 p-1 -m-1 rounded-full hover:bg-neutral-100 dark:hover:bg-white/10">
+                                  {stock.profile_breakdown.map((pb: any, idx: number) => (
+                                    <span key={`stock-pb-dot-${pb.profile_id}-${idx}`}
+                                      className={`w-2 h-2 rounded-full ring-2 ring-white dark:ring-surface ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-indigo-500"}`} />
+                                  ))}
+                                </button>
+                              )}
+                            </div>
                           </td>
                           {COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
                             <td key={c.key} className="px-3 py-2 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
@@ -1267,6 +1302,28 @@ export default function StocksPage() {
                   })()}
                 </table>
               </div>
+              {holders && (
+                <div data-holders role="dialog" aria-label={`${holders.stock.symbol} holders`}
+                  style={{ top: holders.top, left: Math.min(holders.left, window.innerWidth - 230) }}
+                  className="fixed z-50 w-56 p-3 rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-xl">
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-neutral-400 mb-2">{holders.stock.symbol} · held by</p>
+                  <div className="space-y-1.5">
+                    {holders.stock.profile_breakdown.map((pb: any, idx: number) => {
+                      const share = holders.stock.value > 0 ? (pb.value / holders.stock.value) * 100 : 0;
+                      return (
+                        <div key={`pop-${pb.profile_id}-${idx}`} className="flex items-center gap-2 text-xs">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-indigo-500"}`} />
+                          <span className="flex-1 truncate text-neutral-700 dark:text-neutral-300">{pb.profile_name}</span>
+                          <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
+                            <PrivacyMask>₹{Math.round(pb.value).toLocaleString("en-IN")}</PrivacyMask>
+                          </span>
+                          <span className="w-9 text-right tabular-nums text-neutral-400">{share.toFixed(0)}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               {!hiddenCols.includes("xirr") && filteredStocks.some((st) => st.held_under_one_year) && (
                 <p className="text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
                   <span className="px-1 mr-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold">&lt;1y</span>
