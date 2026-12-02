@@ -3,12 +3,12 @@ import DatePicker, { todayString } from "@/components/ui/DatePicker";
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
-import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { useProfile } from "@/context/ProfileContext";
 
 import Card from "@/components/ui/Card";
+import { ColumnPicker, HolderDots, HoldersLegend, SortHeader, useHiddenColumns } from "@/components/features/HoldingsTableParts";
 import BenchmarkCard from "@/components/features/BenchmarkCard";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import Button from "@/components/ui/Button";
@@ -45,10 +45,6 @@ import {
   Zap,
   Gift,
   RefreshCw,
-  ArrowUp,
-  ArrowDown,
-  ArrowUpDown,
-  SlidersHorizontal,
 } from "lucide-react";
 
 import PortfolioAnalysisCard from "@/components/features/PortfolioAnalysisCard";
@@ -76,8 +72,6 @@ const SORT_VALUE: Record<Exclude<SortKey, "symbol">, (s: any) => number> = {
   pnl_amt: (s) => s.pnl || 0,
   xirr: (s) => num(s.xirr),
 };
-// Dot colours match getProfileBadgeColor's relation colours.
-const PROFILE_DOT: Record<string, string> = { SELF: "bg-blue-500", MOTHER: "bg-purple-500", FATHER: "bg-green-500", SPOUSE: "bg-orange-500", CHILD: "bg-yellow-500" };
 // Compact table columns; users can hide any of them (saved per device).
 const COMPACT_COLUMNS: { key: Exclude<SortKey, "symbol" | "day_change">; label: string }[] = [
   { key: "ltp", label: "LTP" },
@@ -188,34 +182,7 @@ export default function StocksPage() {
     if (sortBy === key) setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     else { setSortBy(key); setSortOrder(key === "symbol" ? "asc" : "desc"); }
   };
-  const [hiddenCols, setHiddenCols] = useState<string[]>([]);
-  const colPickerRef = useRef<HTMLDetailsElement>(null);
-  // Holder popover in the compact table; fixed-positioned so the scrolling table can't clip it.
-  const [holders, setHolders] = useState<{ stock: any; top: number; bottom: number; left: number } | null>(null);
-  useEffect(() => {
-    if (!holders) return;
-    const close = (e: Event) => {
-      if (!(e.target instanceof Element && e.target.closest("[data-holders]"))) setHolders(null);
-    };
-    document.addEventListener("mousedown", close);
-    window.addEventListener("scroll", close, true);
-    return () => { document.removeEventListener("mousedown", close); window.removeEventListener("scroll", close, true); };
-  }, [holders]);
-  useEffect(() => {
-    const close = (e: MouseEvent) => {
-      if (colPickerRef.current?.open && !colPickerRef.current.contains(e.target as Node)) colPickerRef.current.open = false;
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
-  useEffect(() => {
-    try { setHiddenCols(JSON.parse(localStorage.getItem("stocks_compact_hidden_cols") || "[]")); } catch { /* bad value: show all */ }
-  }, []);
-  const toggleCol = (key: string) => {
-    const next = hiddenCols.includes(key) ? hiddenCols.filter((k) => k !== key) : [...hiddenCols, key];
-    setHiddenCols(next);
-    localStorage.setItem("stocks_compact_hidden_cols", JSON.stringify(next));
-  };
+  const { hidden: hiddenCols, toggle: toggleCol, reset: resetCols } = useHiddenColumns("stocks_compact_hidden_cols");
   const [holdingViewTab, setHoldingViewTab] = useState<"holdings" | "analytics">("holdings");
 
   useEffect(() => {
@@ -1148,48 +1115,12 @@ export default function StocksPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="sm:hidden text-[11px] font-medium text-primary-700 dark:text-primary-300">⇄ Swipe for more</span>
-                {activeProfileId === "all" && (() => {
-                  const ids = Array.from(new Set(filteredStocks.flatMap((st) => (st.profile_breakdown || []).map((pb: any) => pb.profile_id))));
-                  if (ids.length < 2) return null;
-                  return (
-                    <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                      {ids.map((id) => {
-                        const p = profiles.find((pr) => pr.id === id);
-                        return (
-                          <span key={`legend-${id}`} className="inline-flex items-center gap-1.5">
-                            <span className={`w-2 h-2 rounded-full ${PROFILE_DOT[getRelationForProfile(id).toUpperCase()] ?? "bg-pink-500"}`} />
-                            {p?.name ?? "Member"}
-                          </span>
-                        );
-                      })}
-                      <span className="hidden sm:inline text-neutral-400 dark:text-neutral-500">· tap dots for split</span>
-                    </div>
-                  );
-                })()}
+                {activeProfileId === "all" && (
+                  <HoldersLegend holders={Array.from(new Set(filteredStocks.flatMap((st) => (st.profile_breakdown || []).map((pb: any) => pb.profile_id as number))))
+                    .map((id) => ({ id, name: profiles.find((pr) => pr.id === id)?.name ?? "Member", relation: getRelationForProfile(id) }))} />
+                )}
                 {/* Column picker: users choose which columns the compact table shows */}
-                <details ref={colPickerRef} className="relative ml-auto">
-                  <summary className="list-none cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-xs font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-white/10">
-                    <SlidersHorizontal size={13} /> Columns
-                    {hiddenCols.length > 0 && (
-                      <span className="px-1.5 rounded-full bg-primary-600 text-white text-[10px] leading-4">{COMPACT_COLUMNS.length - hiddenCols.length}/{COMPACT_COLUMNS.length}</span>
-                    )}
-                  </summary>
-                  <div className="absolute right-0 z-30 mt-1 w-48 p-2 rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-lg space-y-0.5">
-                    <div className="flex items-center justify-between px-1.5 pb-1 mb-1 border-b border-neutral-100 dark:border-white/5">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-400">Show columns</span>
-                      {hiddenCols.length > 0 && (
-                        <button type="button" onClick={() => { setHiddenCols([]); localStorage.removeItem("stocks_compact_hidden_cols"); }}
-                          className="text-[11px] font-bold text-primary-600 dark:text-primary-400">Show all</button>
-                      )}
-                    </div>
-                    {COMPACT_COLUMNS.map((c) => (
-                      <label key={c.key} className="flex items-center gap-2 px-1.5 py-1 rounded-md text-xs text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5 cursor-pointer">
-                        <input type="checkbox" checked={!hiddenCols.includes(c.key)} onChange={() => toggleCol(c.key)} className="accent-primary-600" />
-                        {c.label}
-                      </label>
-                    ))}
-                  </div>
-                </details>
+                <ColumnPicker columns={COMPACT_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
               </div>
 
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
@@ -1197,17 +1128,8 @@ export default function StocksPage() {
                   <thead>
                     <tr className="text-[10px] uppercase tracking-wider text-neutral-400 bg-neutral-50/70 dark:bg-white/[0.02]">
                       {[{ key: "symbol" as SortKey, label: "Stock" }, ...COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key))].map((c) => (
-                        <th
-                          key={c.key}
-                          aria-sort={sortBy === c.key ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
-                          className={`px-3 py-2 font-semibold whitespace-nowrap border-b border-neutral-100 dark:border-white/5 ${c.key === "symbol" ? "text-left sticky left-0 bg-neutral-50 dark:bg-surface z-10" : "text-right"}`}>
-                          <button type="button" onClick={() => toggleSort(c.key)} title="Sort (click again to reverse)" className={`group/sort inline-flex items-center gap-0.5 uppercase hover:text-neutral-700 dark:hover:text-neutral-200 ${sortBy === c.key ? "text-primary-600 dark:text-primary-400" : ""}`}>
-                            {c.label}
-                            {sortBy === c.key
-                              ? (sortOrder === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />)
-                              : <ArrowUpDown size={11} className="opacity-0 group-hover/sort:opacity-60 transition-opacity" />}
-                          </button>
-                        </th>
+                        <SortHeader key={c.key} label={c.label} active={sortBy === c.key} ascending={sortOrder === "asc"}
+                          onClick={() => toggleSort(c.key)} sticky={c.key === "symbol"} />
                       ))}
                     </tr>
                   </thead>
@@ -1252,20 +1174,9 @@ export default function StocksPage() {
                               </Link>
                               {/* Who holds it: one dot per family member (legend above); tap for values */}
                               {activeProfileId === "all" && stock.profile_breakdown?.length > 0 && (
-                                <button
-                                  type="button"
-                                  data-holders
-                                  aria-label={`Held by ${stock.profile_breakdown.map((pb: any) => pb.profile_name).join(", ")}`}
-                                  onClick={(e) => {
-                                    const r = e.currentTarget.getBoundingClientRect();
-                                    setHolders(holders?.stock === stock ? null : { stock, top: r.top, bottom: r.bottom, left: r.left });
-                                  }}
-                                  className="shrink-0 flex items-center gap-1 p-1 -m-1 rounded-full hover:bg-neutral-100 dark:hover:bg-white/10">
-                                  {stock.profile_breakdown.map((pb: any, idx: number) => (
-                                    <span key={`stock-pb-dot-${pb.profile_id}-${idx}`}
-                                      className={`w-2 h-2 rounded-full ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-pink-500"}`} />
-                                  ))}
-                                </button>
+                                <HolderDots title={stock.symbol} holders={stock.profile_breakdown.map((pb: any) => ({
+                                  id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.value || 0,
+                                }))} />
                               )}
                             </div>
                           </td>
@@ -1303,43 +1214,6 @@ export default function StocksPage() {
                   })()}
                 </table>
               </div>
-              {/* Portal to <body>: an animated (transformed) parent would otherwise move a fixed popover */}
-              {holders && createPortal(
-                <>
-                  {/* Phones: bottom sheet with a backdrop; larger screens: popover next to the dots */}
-                  <div data-holders className="sm:hidden fixed inset-0 z-[60] bg-black/30" onClick={() => setHolders(null)} />
-                  <div data-holders role="dialog" aria-label={`${holders.stock.symbol} holders`}
-                    style={window.innerWidth >= 640 ? {
-                      left: Math.max(8, Math.min(holders.left, window.innerWidth - 248)),
-                      ...(holders.bottom + 180 > window.innerHeight ? { bottom: window.innerHeight - holders.top + 6 } : { top: holders.bottom + 6 }),
-                    } : undefined}
-                    className="fixed z-[61] inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-auto sm:w-60 p-4 sm:p-3 rounded-t-2xl sm:rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-[10px] uppercase tracking-wider font-semibold text-neutral-400">{holders.stock.symbol} · held by</p>
-                      <button type="button" onClick={() => setHolders(null)} aria-label="Close"
-                        className="-m-1 p-1 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
-                        <XCircle size={14} />
-                      </button>
-                    </div>
-                    <div className="space-y-2 sm:space-y-1.5">
-                      {holders.stock.profile_breakdown.map((pb: any, idx: number) => {
-                        const share = holders.stock.value > 0 ? (pb.value / holders.stock.value) * 100 : 0;
-                        return (
-                          <div key={`pop-${pb.profile_id}-${idx}`} className="flex items-center gap-2 text-sm sm:text-xs">
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-pink-500"}`} />
-                            <span className="flex-1 truncate text-neutral-700 dark:text-neutral-300">{pb.profile_name}</span>
-                            <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
-                              <PrivacyMask>₹{Math.round(pb.value).toLocaleString("en-IN")}</PrivacyMask>
-                            </span>
-                            <span className="w-9 text-right tabular-nums text-neutral-400">{share.toFixed(0)}%</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>,
-                document.body,
-              )}
               {!hiddenCols.includes("xirr") && filteredStocks.some((st) => st.held_under_one_year) && (
                 <p className="text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
                   <span className="px-1 mr-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold">&lt;1y</span>

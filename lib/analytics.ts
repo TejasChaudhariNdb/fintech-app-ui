@@ -53,10 +53,11 @@ export function casFailureCode(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('already assigned')) return 'PAN_ASSIGNED_OTHER_PROFILE';
   if (m.includes('does not match') && m.includes('pan')) return 'PAN_PROFILE_MISMATCH';
+  if (m.includes('nsdl / cdsl')) return 'DEMAT_CAS';
   if (m.includes('no folios')) return 'NO_FOLIOS_SUMMARY_CAS';
   if (m.includes('no pan')) return 'NO_PAN_IN_STATEMENT';
   if (m.includes('password')) return 'BAD_PDF_PASSWORD';
-  if (m.includes('issuer') || m.includes('identify')) return 'UNKNOWN_CAS_ISSUER';
+  if (m.includes('issuer') || m.includes('identify') || m.includes('not a cams or kfintech')) return 'UNKNOWN_CAS_ISSUER';
   if (m.includes('date')) return 'CSV_MISSING_DATE';
   if (m.includes('column') || m.includes('header')) return 'CSV_BAD_COLUMNS';
   if (m.includes('failed to fetch') || m.includes('network')) return 'NETWORK';

@@ -45,6 +45,72 @@ interface OnboardingWizardProps {
   onSuccess?: (profileId?: string) => void;
 }
 
+const CAS_GUIDE_URL = "https://arthavi.com/guides/how-to-import-cas-cams-kfintech-nsdl/";
+const SUPPORT_WHATSAPP = "https://wa.me/919158110065";
+
+// BUG-124: step-by-step help for the upload errors that leave new users stuck. Matches phrases in
+// the backend messages (services/cas_reconciliation.py, routes/portfolio.py import-csv).
+function uploadErrorHelp(error: string): { title: string; steps: string[]; guide?: boolean; support?: boolean } | null {
+  const e = error.toLowerCase();
+  if (e.includes("nsdl / cdsl")) {
+    return {
+      title: "This is a demat (NSDL / CDSL) statement",
+      steps: [
+        "Go to camsonline.com → Investors → Statements → CAS – CAMS+KFintech.",
+        "Choose Detailed (with transactions) and period Since inception.",
+        "Enter your PAN and email, set a password, and submit.",
+        "Upload the PDF CAMS emails you, with that password.",
+      ],
+      guide: true,
+    };
+  }
+  if (e.includes("no folios found")) {
+    return {
+      title: "This statement has no fund details",
+      steps: [
+        "Request a new CAS on camsonline.com (CAS – CAMS+KFintech).",
+        "Choose Detailed, not Summary, and period Since inception.",
+        "Upload the new PDF here without opening and re-saving it.",
+      ],
+      guide: true,
+    };
+  }
+  if (e.includes("not a cams or kfintech") || e.includes("identify the cas issuer") || e.includes("detailed or summary")) {
+    return {
+      title: "We can't read this PDF",
+      steps: [
+        "Arthavi reads the Consolidated Account Statement (CAS) from CAMS or KFintech.",
+        "Broker reports, bank statements and MFCentral PDFs won't work. For those, request a Detailed CAS from camsonline.com.",
+        "Already uploading a CAMS / KFintech CAS? Send it to us and we'll check it.",
+      ],
+      guide: true,
+      support: true,
+    };
+  }
+  if (e.includes("incorrect pdf password")) {
+    return {
+      title: "Wrong PDF password",
+      steps: [
+        "CAMS: the password you typed when you requested the statement.",
+        "KFintech: usually your PAN in capitals (e.g. ABCDE1234F).",
+        "No spaces before or after. Forgot it? Request a new CAS; it takes 2 minutes.",
+      ],
+    };
+  }
+  if (e.includes("missing required 'date' column") || e.includes("missing scheme identifier")) {
+    return {
+      title: "We couldn't find the right columns",
+      steps: [
+        "Your CSV needs a header row with at least: Date and Scheme Name (or ISIN / AMFI Code).",
+        "Also helpful: Type (Buy / Sell), Units, NAV, Amount, Folio Number.",
+        "Rename your columns to match, save as CSV, and upload again. Or import your CAS PDF instead; it's easier.",
+      ],
+      support: true,
+    };
+  }
+  return null;
+}
+
 export default function OnboardingWizard({
   userProfile,
   initialStep = 1,
@@ -1380,6 +1446,41 @@ export default function OnboardingWizard({
                         </div>
                       )}
                     </div>
+                  ) : uploadErrorHelp(error) ? (
+                    (() => {
+                      const help = uploadErrorHelp(error)!;
+                      return (
+                        <div className="p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-xs rounded-2xl space-y-2.5">
+                          <div className="flex items-center gap-2 font-bold text-sm text-amber-900 dark:text-amber-200">
+                            <AlertCircle size={16} className="shrink-0" />
+                            <span>{help.title}</span>
+                          </div>
+                          <p className="text-neutral-600 dark:text-neutral-300 leading-relaxed">{error}</p>
+                          <div>
+                            <p className="font-semibold text-neutral-800 dark:text-neutral-200 mb-1">How to fix it</p>
+                            <ol className="list-decimal pl-5 space-y-1 text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                              {help.steps.map((step) => <li key={step}>{step}</li>)}
+                            </ol>
+                          </div>
+                          {(help.guide || help.support) && (
+                            <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                              {help.guide && (
+                                <a href={CAS_GUIDE_URL} target="_blank" rel="noopener noreferrer"
+                                  className="font-semibold text-primary-600 dark:text-primary-400 underline">
+                                  Step-by-step guide with screenshots
+                                </a>
+                              )}
+                              {help.support && (
+                                <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer"
+                                  className="font-semibold text-emerald-700 dark:text-emerald-400 underline">
+                                  Ask us on WhatsApp
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()
                   ) : (
                     <div className="p-3.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs rounded-xl space-y-1">
                       <div className="flex items-center gap-2 font-bold">
