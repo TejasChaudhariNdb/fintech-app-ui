@@ -75,6 +75,8 @@ const SORT_VALUE: Record<Exclude<SortKey, "symbol">, (s: any) => number> = {
   pnl_amt: (s) => s.pnl || 0,
   xirr: (s) => num(s.xirr),
 };
+// Dot colours match getProfileBadgeColor's relation colours.
+const PROFILE_DOT: Record<string, string> = { SELF: "bg-blue-500", MOTHER: "bg-purple-500", FATHER: "bg-green-500", SPOUSE: "bg-orange-500", CHILD: "bg-yellow-500" };
 // Compact table columns; users can hide any of them (saved per device).
 const COMPACT_COLUMNS: { key: Exclude<SortKey, "symbol" | "day_change">; label: string }[] = [
   { key: "ltp", label: "LTP" },
@@ -1213,27 +1215,23 @@ export default function StocksPage() {
                       const href = `/holdings/stocks/${encodeURIComponent(stock.symbol)}`;
                       return (
                         <tr key={stock.id || stock.symbol} className="group hover:bg-neutral-50 dark:hover:bg-surface-highlight">
-                          <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[150px] max-w-[300px]">
-                            <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1">
-                            <Link href={href} className="font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate max-w-[160px]" title={stock.company_name}>
+                          <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[150px] max-w-[240px]">
+                            <Link href={href} className="block font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate" title={stock.company_name}>
                               {stock.symbol}
                             </Link>
-                            {stock.profile_breakdown?.length > 0 && (
-                              <>
+                            {/* Who holds it: one quiet line (dot + first name + value), only in All Family view */}
+                            {activeProfileId === "all" && stock.profile_breakdown?.length > 0 && (
+                              <Link href={href} className="mt-0.5 flex items-center gap-2 text-[10px] leading-4 text-neutral-400 dark:text-neutral-500 truncate"
+                                title={stock.profile_breakdown.map((pb: any) => `${pb.profile_name}: ₹${Number(pb.value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`).join("\n")}>
                                 {stock.profile_breakdown.map((pb: any, idx: number) => (
-                                  <span
-                                    key={`stock-pb-table-${pb.profile_id}-${idx}`}
-                                    title={`${pb.profile_name}: ₹${Number(pb.value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}
-                                    className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full text-[9px] font-semibold leading-4 border ${getProfileBadgeColor(getRelationForProfile(pb.profile_id))}`}>
-                                    <span className="truncate max-w-[60px]">{String(pb.profile_name || "").split(" ")[0]}</span>
-                                    <span className="opacity-70 font-medium">
-                                      <PrivacyMask>{pb.value >= 100000 ? `₹${(pb.value / 100000).toFixed(1)}L` : `₹${Math.round(pb.value).toLocaleString("en-IN")}`}</PrivacyMask>
-                                    </span>
+                                  <span key={`stock-pb-table-${pb.profile_id}-${idx}`} className="inline-flex items-center gap-1 shrink-0">
+                                    <span className={`w-1.5 h-1.5 rounded-full ${PROFILE_DOT[getRelationForProfile(pb.profile_id).toUpperCase()] ?? "bg-indigo-500"}`} />
+                                    <span className="truncate max-w-[56px]">{String(pb.profile_name || "").split(" ")[0]}</span>
+                                    <PrivacyMask>{pb.value >= 100000 ? `₹${(pb.value / 100000).toFixed(1)}L` : `₹${Math.round(pb.value).toLocaleString("en-IN")}`}</PrivacyMask>
                                   </span>
                                 ))}
-                              </>
+                              </Link>
                             )}
-                            </div>
                           </td>
                           {COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
                             <td key={c.key} className="px-3 py-2 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
