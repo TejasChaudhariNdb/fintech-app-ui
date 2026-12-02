@@ -1192,10 +1192,25 @@ export default function StocksPage() {
                       const href = `/holdings/stocks/${encodeURIComponent(stock.symbol)}`;
                       return (
                         <tr key={stock.id || stock.symbol} className="group hover:bg-neutral-50 dark:hover:bg-surface-highlight">
-                          <td className="px-3 py-2.5 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 max-w-[180px]">
+                          <td className="px-3 py-2.5 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[140px] max-w-[220px]">
                             <Link href={href} className="block font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate" title={stock.company_name}>
                               {stock.symbol}
                             </Link>
+                            {stock.profile_breakdown?.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {stock.profile_breakdown.map((pb: any, idx: number) => (
+                                  <span
+                                    key={`stock-pb-table-${pb.profile_id}-${idx}`}
+                                    title={`${pb.profile_name}: ₹${Number(pb.value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}
+                                    className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full text-[9px] font-semibold leading-4 border ${getProfileBadgeColor(getRelationForProfile(pb.profile_id))}`}>
+                                    <span className="truncate max-w-[60px]">{String(pb.profile_name || "").split(" ")[0]}</span>
+                                    <span className="opacity-70 font-medium">
+                                      <PrivacyMask>{pb.value >= 100000 ? `₹${(pb.value / 100000).toFixed(1)}L` : `₹${Math.round(pb.value).toLocaleString("en-IN")}`}</PrivacyMask>
+                                    </span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </td>
                           {COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
                             <td key={c.key} className="px-3 py-2.5 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
