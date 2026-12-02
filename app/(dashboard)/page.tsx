@@ -1023,6 +1023,8 @@ export default function HomePage() {
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           preferences={assetPrefs}
+          scopeLabel="All Family"
+          scopeHint="Each family member has their own choice. To change one person, pick them at the top right and open Customize."
           onSave={(newPrefs) => {
             // BUG-061: the server leaves switched-off assets out of net worth, so the numbers on
             // screen were calculated with the old choice. Reload once the server has the new one.
@@ -1128,6 +1130,12 @@ export default function HomePage() {
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         preferences={assetPrefs}
+        scopeLabel={activeProfileName || "This profile"}
+        scopeHint={
+          profiles.length > 1
+            ? "Other family members and All Family keep their own choices."
+            : undefined
+        }
         onSave={(newPrefs) => {
           // BUG-061: the server leaves switched-off assets out of net worth, so the numbers on
           // screen were calculated with the old choice. Reload once the server has the new one.
