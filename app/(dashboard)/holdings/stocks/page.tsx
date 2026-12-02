@@ -46,6 +46,7 @@ import {
   RefreshCw,
   ArrowUp,
   ArrowDown,
+  ArrowUpDown,
   SlidersHorizontal,
 } from "lucide-react";
 
@@ -185,6 +186,14 @@ export default function StocksPage() {
     else { setSortBy(key); setSortOrder(key === "symbol" ? "asc" : "desc"); }
   };
   const [hiddenCols, setHiddenCols] = useState<string[]>([]);
+  const colPickerRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (colPickerRef.current?.open && !colPickerRef.current.contains(e.target as Node)) colPickerRef.current.open = false;
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
   useEffect(() => {
     try { setHiddenCols(JSON.parse(localStorage.getItem("stocks_compact_hidden_cols") || "[]")); } catch { /* bad value: show all */ }
   }, []);
@@ -1126,11 +1135,21 @@ export default function StocksPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="sm:hidden text-[11px] font-medium text-primary-700 dark:text-primary-300">⇄ Swipe the table for more columns</span>
                 {/* Column picker: users choose which columns the compact table shows */}
-                <details className="relative ml-auto">
-                  <summary className="list-none cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-xs font-bold text-neutral-600 dark:text-neutral-300">
+                <details ref={colPickerRef} className="relative ml-auto">
+                  <summary className="list-none cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-xs font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-white/10">
                     <SlidersHorizontal size={13} /> Columns
+                    {hiddenCols.length > 0 && (
+                      <span className="px-1.5 rounded-full bg-primary-600 text-white text-[10px] leading-4">{COMPACT_COLUMNS.length - hiddenCols.length}/{COMPACT_COLUMNS.length}</span>
+                    )}
                   </summary>
-                  <div className="absolute right-0 z-20 mt-1 w-44 p-2 rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-lg space-y-1">
+                  <div className="absolute right-0 z-30 mt-1 w-48 p-2 rounded-xl bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-lg space-y-0.5">
+                    <div className="flex items-center justify-between px-1.5 pb-1 mb-1 border-b border-neutral-100 dark:border-white/5">
+                      <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-400">Show columns</span>
+                      {hiddenCols.length > 0 && (
+                        <button type="button" onClick={() => { setHiddenCols([]); localStorage.removeItem("stocks_compact_hidden_cols"); }}
+                          className="text-[11px] font-bold text-primary-600 dark:text-primary-400">Show all</button>
+                      )}
+                    </div>
                     {COMPACT_COLUMNS.map((c) => (
                       <label key={c.key} className="flex items-center gap-2 px-1.5 py-1 rounded-md text-xs text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5 cursor-pointer">
                         <input type="checkbox" checked={!hiddenCols.includes(c.key)} onChange={() => toggleCol(c.key)} className="accent-primary-600" />
@@ -1142,17 +1161,19 @@ export default function StocksPage() {
               </div>
 
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
-                <table className="w-full text-xs sm:text-sm bg-white dark:bg-surface border border-neutral-200/80 dark:border-white/[0.06] rounded-2xl border-separate border-spacing-0 overflow-hidden">
+                <table className="w-full text-xs sm:text-[13px] tabular-nums bg-white dark:bg-surface border border-neutral-200/80 dark:border-white/[0.06] rounded-2xl border-separate border-spacing-0 overflow-hidden">
                   <thead>
-                    <tr className="text-[10px] uppercase tracking-wider text-neutral-400">
+                    <tr className="text-[10px] uppercase tracking-wider text-neutral-400 bg-neutral-50/70 dark:bg-white/[0.02]">
                       {[{ key: "symbol" as SortKey, label: "Stock" }, ...COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key))].map((c) => (
                         <th
                           key={c.key}
                           aria-sort={sortBy === c.key ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
-                          className={`px-3 py-2 font-semibold whitespace-nowrap border-b border-neutral-100 dark:border-white/5 ${c.key === "symbol" ? "text-left sticky left-0 bg-white dark:bg-surface z-10" : "text-right"}`}>
-                          <button type="button" onClick={() => toggleSort(c.key)} className={`inline-flex items-center gap-0.5 uppercase hover:text-neutral-700 dark:hover:text-neutral-200 ${sortBy === c.key ? "text-primary-600 dark:text-primary-400" : ""}`}>
+                          className={`px-3 py-2 font-semibold whitespace-nowrap border-b border-neutral-100 dark:border-white/5 ${c.key === "symbol" ? "text-left sticky left-0 bg-neutral-50 dark:bg-surface z-10" : "text-right"}`}>
+                          <button type="button" onClick={() => toggleSort(c.key)} title="Sort (click again to reverse)" className={`group/sort inline-flex items-center gap-0.5 uppercase hover:text-neutral-700 dark:hover:text-neutral-200 ${sortBy === c.key ? "text-primary-600 dark:text-primary-400" : ""}`}>
                             {c.label}
-                            {sortBy === c.key && (sortOrder === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
+                            {sortBy === c.key
+                              ? (sortOrder === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />)
+                              : <ArrowUpDown size={11} className="opacity-0 group-hover/sort:opacity-60 transition-opacity" />}
                           </button>
                         </th>
                       ))}
@@ -1172,7 +1193,7 @@ export default function StocksPage() {
                           <span title={stock.live_price === false ? "We could not find a live price for this symbol. Value uses the last price we had." : undefined}
                             className={stock.live_price === false ? "text-amber-600 dark:text-amber-400" : ""}>
                             {/* BUG-098: the price job finds no price for this symbol */}
-                            ₹{stock.current_price?.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                            ₹{stock.current_price?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             {stock.live_price === false && activeProfileId !== "all" && (
                               <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFixStock(stock); }}
                                 className="ml-1.5 text-[11px] font-bold text-primary-600 dark:text-primary-400 underline">Fix</button>
@@ -1180,24 +1201,25 @@ export default function StocksPage() {
                           </span>
                         ),
                         quantity: stock.quantity,
-                        avg_price: `₹${stock.avg_price?.toLocaleString("en-IN", { minimumFractionDigits: 2 }) ?? "--"}`,
+                        avg_price: stock.avg_price == null ? "--" : `₹${stock.avg_price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
                         invested: <PrivacyMask>{inr(invested)}</PrivacyMask>,
                         value: <span className="font-bold text-neutral-900 dark:text-white"><PrivacyMask>{inr(stock.value)}</PrivacyMask></span>,
                         pnl_amt: <span className={`font-bold ${tone(gain)}`}><PrivacyMask>{gain >= 0 ? "+" : "-"}{inr(Math.abs(gain))}</PrivacyMask></span>,
-                        pnl: <span className={`font-bold ${tone(stock.pnl_pct)}`}>{signed(stock.pnl_pct)}</span>,
-                        day_change_pct: <span className={`font-bold ${tone(stock.day_change_pct)}`}>{signed(stock.day_change_pct)}</span>,
+                        pnl: <span className={`font-semibold ${tone(stock.pnl_pct)}`}>{signed(stock.pnl_pct)}</span>,
+                        day_change_pct: <span className={`font-semibold ${tone(stock.day_change_pct)}`}>{signed(stock.day_change_pct)}</span>,
                         /* BUG-077: plain return, marked, when held under a year */
-                        xirr: <span className={`font-bold ${tone(x)}`} title={short ? UNDER_ONE_YEAR_NOTE : undefined}>{x === null ? "--" : `${x.toFixed(2)}%`}{short && x !== null ? "*" : ""}</span>,
+                        xirr: <span className={`font-semibold ${tone(x)}`} title={short ? UNDER_ONE_YEAR_NOTE : undefined}>{x === null ? "--" : `${x.toFixed(2)}%`}{short && x !== null && <span className="ml-1 px-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold text-neutral-500 dark:text-neutral-400 align-middle">&lt;1y</span>}</span>,
                       };
                       const href = `/holdings/stocks/${encodeURIComponent(stock.symbol)}`;
                       return (
                         <tr key={stock.id || stock.symbol} className="group hover:bg-neutral-50 dark:hover:bg-surface-highlight">
-                          <td className="px-3 py-2.5 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[140px] max-w-[220px]">
-                            <Link href={href} className="block font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate" title={stock.company_name}>
+                          <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[150px] max-w-[300px]">
+                            <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1">
+                            <Link href={href} className="font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate max-w-[160px]" title={stock.company_name}>
                               {stock.symbol}
                             </Link>
                             {stock.profile_breakdown?.length > 0 && (
-                              <div className="mt-1 flex flex-wrap gap-1">
+                              <>
                                 {stock.profile_breakdown.map((pb: any, idx: number) => (
                                   <span
                                     key={`stock-pb-table-${pb.profile_id}-${idx}`}
@@ -1209,11 +1231,12 @@ export default function StocksPage() {
                                     </span>
                                   </span>
                                 ))}
-                              </div>
+                              </>
                             )}
+                            </div>
                           </td>
                           {COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
-                            <td key={c.key} className="px-3 py-2.5 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
+                            <td key={c.key} className="px-3 py-2 text-right whitespace-nowrap text-neutral-700 dark:text-neutral-300 border-b border-neutral-100 dark:border-white/5">
                               <Link href={href} className="block">{cells[c.key]}</Link>
                             </td>
                           ))}
@@ -1221,8 +1244,37 @@ export default function StocksPage() {
                       );
                     })}
                   </tbody>
+                  {filteredStocks.length > 1 && (() => {
+                    const tInvested = filteredStocks.reduce((sum, st) => sum + (st.value || 0) - (st.pnl || 0), 0);
+                    const tValue = filteredStocks.reduce((sum, st) => sum + (st.value || 0), 0);
+                    const tGain = tValue - tInvested;
+                    const tPct = tInvested > 0 ? (tGain / tInvested) * 100 : null;
+                    const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+                    const totals: Record<string, React.ReactNode> = {
+                      invested: <PrivacyMask>{inr(tInvested)}</PrivacyMask>,
+                      value: <PrivacyMask>{inr(tValue)}</PrivacyMask>,
+                      pnl_amt: <span className={tGain >= 0 ? "text-emerald-500" : "text-red-500"}><PrivacyMask>{tGain >= 0 ? "+" : "-"}{inr(Math.abs(tGain))}</PrivacyMask></span>,
+                      pnl: tPct === null ? "--" : <span className={tPct >= 0 ? "text-emerald-500" : "text-red-500"}>{tPct >= 0 ? "+" : ""}{tPct.toFixed(2)}%</span>,
+                    };
+                    return (
+                      <tfoot>
+                        <tr className="bg-neutral-50/70 dark:bg-white/[0.02] font-bold text-neutral-900 dark:text-white">
+                          <td className="px-3 py-2.5 sticky left-0 z-10 bg-neutral-50 dark:bg-surface text-xs">Total <span className="font-medium text-neutral-400">({filteredStocks.length})</span></td>
+                          {COMPACT_COLUMNS.filter((c) => !hiddenCols.includes(c.key)).map((c) => (
+                            <td key={c.key} className="px-3 py-2.5 text-right whitespace-nowrap">{totals[c.key] ?? ""}</td>
+                          ))}
+                        </tr>
+                      </tfoot>
+                    );
+                  })()}
                 </table>
               </div>
+              {!hiddenCols.includes("xirr") && filteredStocks.some((st) => st.held_under_one_year) && (
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 px-1">
+                  <span className="px-1 mr-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold">&lt;1y</span>
+                  Held under 1 year: XIRR shows the plain return, not a yearly rate.
+                </p>
+              )}
             </div>
           ) : (
             filteredStocks.map((stock) => (
