@@ -44,7 +44,7 @@ import {
 
 export default function HomePage() {
   const router = useRouter();
-  const { activeProfileId, profiles, loading: profileLoading, refreshProfiles } = useProfile();
+  const { activeProfileId, profiles, loading: profileLoading, refreshProfiles, changeActiveProfile } = useProfile();
   const [netWorth, setNetWorth] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [familySummary, setFamilySummary] = useState<any>(null);
@@ -887,7 +887,9 @@ export default function HomePage() {
       prefs && Object.entries(prefs).some(([k, v]) => k !== "show_insurance_cover" && v === false),
   );
 
-  if ((isProfileEmpty || isFamilyEmpty) && !otherProfileHasHoldings && !assetClassSwitchedOff) {
+  const isViewEmpty = isProfileEmpty || isFamilyEmpty;
+
+  if (isViewEmpty && !otherProfileHasHoldings && !assetClassSwitchedOff) {
     return (
       <OnboardingWizard
         userProfile={userProfile}
@@ -907,9 +909,44 @@ export default function HomePage() {
     );
   }
 
+  // Not a new account but this view adds up to ₹0: say why instead of showing a bare zero.
+  const viewHasClassOff = Object.entries(assetPrefs).some(
+    ([k, v]) => k !== "show_insurance_cover" && v === false,
+  );
+  const activeProfileName = profiles.find((p) => String(p.id) === activeProfileId)?.name;
+  const zeroHelp = viewHasClassOff
+    ? {
+        text: "Your total shows ₹0 because some asset classes are switched off. Turn them on in Customize to include them.",
+        action: "Customize",
+        onClick: () => setShowCustomizeModal(true),
+      }
+    : otherProfileHasHoldings && activeProfileId !== "all"
+      ? {
+          text: `Nothing on ${activeProfileName || "this profile"} yet. Your holdings are on another family member.`,
+          action: "Show All Family",
+          onClick: () => changeActiveProfile("all"),
+        }
+      : {
+          text: "Nothing added here yet. Add a fund, stock, deposit, gold or property to see your net worth.",
+          action: "Add a holding",
+          onClick: () => router.push("/holdings/mutual-funds"),
+        };
+  const zeroValueBanner = isViewEmpty ? (
+    <div
+      role="status"
+      className="mx-3 mt-3 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 sm:mx-4 sm:flex-row sm:items-center sm:justify-between lg:mx-8"
+    >
+      <p>{zeroHelp.text}</p>
+      <Button variant="primary" className="shrink-0" onClick={zeroHelp.onClick}>
+        {zeroHelp.action}
+      </Button>
+    </div>
+  ) : null;
+
   if (activeProfileId === "all") {
     return (
       <>
+        {zeroValueBanner}
         <Toast
           isVisible={toast.show}
           message={toast.message}
@@ -1012,6 +1049,7 @@ export default function HomePage() {
 
   return (
     <>
+      {zeroValueBanner}
       {/* Toast Notification - Moved outside to escape 'transform' context */}
       <Toast
         isVisible={toast.show}
