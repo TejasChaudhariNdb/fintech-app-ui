@@ -44,7 +44,7 @@ import {
 
 export default function HomePage() {
   const router = useRouter();
-  const { activeProfileId, profiles, loading: profileLoading, refreshProfiles } = useProfile();
+  const { activeProfileId, profiles, loading: profileLoading, refreshProfiles, changeActiveProfile } = useProfile();
   const [netWorth, setNetWorth] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [familySummary, setFamilySummary] = useState<any>(null);
@@ -873,7 +873,23 @@ export default function HomePage() {
     familySummary !== null &&
     !hasAnyFamilyAsset;
 
-  if (isProfileEmpty || isFamilyEmpty) {
+  // The view above can be ₹0 for a user who is not new: holdings on another family profile,
+  // or asset classes switched off in Customize. Welcome is only for an account with nothing in it.
+  const otherProfileHasHoldings = profiles.some(
+    (p) => (p.portfolio_count || 0) > 0 || (p.holding_count || 0) > 0,
+  );
+  const prefSets: (Record<string, boolean> | undefined)[] = [
+    userProfile?.asset_preferences,
+    ...Object.values(userProfile?.asset_preferences_by_profile || {}),
+  ] as (Record<string, boolean> | undefined)[];
+  const assetClassSwitchedOff = prefSets.some(
+    (prefs) =>
+      prefs && Object.entries(prefs).some(([k, v]) => k !== "show_insurance_cover" && v === false),
+  );
+
+  const isViewEmpty = isProfileEmpty || isFamilyEmpty;
+
+  if (isViewEmpty && !otherProfileHasHoldings && !assetClassSwitchedOff) {
     return (
       <OnboardingWizard
         userProfile={userProfile}
@@ -893,9 +909,110 @@ export default function HomePage() {
     );
   }
 
+  // Not a new account but this view adds up to ₹0: say why instead of showing a bare zero.
+  const ASSET_LABELS: Record<string, string> = {
+    mutual_funds: "Mutual Funds",
+    stocks: "Stocks",
+    fixed_income: "Fixed Income",
+    gold: "Gold",
+    real_estate: "Real Estate",
+    ulip: "ULIPs",
+    nps: "NPS",
+    alt: "PMS & AIF",
+  };
+  const assetKeys = Object.keys(ASSET_LABELS);
+  const prefsMap = assetPrefs as unknown as Record<string, boolean>;
+  const offKeys = assetKeys.filter((k) => prefsMap[k] === false);
+  const onLabels = assetKeys.filter((k) => prefsMap[k] !== false).map((k) => ASSET_LABELS[k]);
+  // The server zeroes switched-off classes, so only the profile counts tell us they hold something.
+  const viewProfiles = activeProfileId === "all" ? profiles : profiles.filter((p) => String(p.id) === activeProfileId);
+  const offWithData = offKeys.filter((k) =>
+    k === "stocks"
+      ? viewProfiles.some((p) => (p.holding_count || 0) > 0)
+      : k === "mutual_funds" && viewProfiles.some((p) => (p.portfolio_count || 0) > 0),
+  );
+  const joinLabels = (keys: string[]) => keys.map((k) => ASSET_LABELS[k]).join(" and ");
+  const countedText = onLabels.length
+    ? `Only ${onLabels.join(", ")} ${onLabels.length === 1 ? "is" : "are"} counted right now.`
+    : "No asset class is counted right now.";
+  const activeProfileName = profiles.find((p) => String(p.id) === activeProfileId)?.name;
+  const openCustomize = () => setShowCustomizeModal(true);
+
+  const zeroHelp = offWithData.length
+    ? {
+        icon: AlertTriangle,
+        title: `Your total leaves out ${joinLabels(offWithData)}`,
+        body: `You hold ${joinLabels(offWithData)}, but ${offWithData.length === 1 ? "this asset class is" : "these asset classes are"} switched off in Customize. ${countedText}`,
+        action: "Turn on in Customize",
+        onClick: openCustomize,
+      }
+    : offKeys.length
+      ? {
+          icon: AlertTriangle,
+          title: "Your total is ₹0. Some asset classes are switched off",
+          body: `${countedText} If you hold any of the ones below, turn them on to include them.`,
+          action: "Open Customize",
+          onClick: openCustomize,
+        }
+      : otherProfileHasHoldings && activeProfileId !== "all"
+        ? {
+            icon: Users,
+            title: `Nothing on ${activeProfileName || "this profile"} yet`,
+            body: "Your holdings are on another family member. Switch to All Family to see everything together.",
+            action: "Show All Family",
+            onClick: () => changeActiveProfile("all"),
+          }
+        : {
+            icon: Plus,
+            title: "Nothing added here yet",
+            body: "Add a fund, stock, deposit, gold or property to see your net worth.",
+            action: "Add a holding",
+            onClick: () => router.push("/holdings/mutual-funds"),
+          };
+  const ZeroIcon = zeroHelp.icon;
+  const zeroValueBanner = isViewEmpty ? (
+    <div
+      role="status"
+      className="mx-3 mt-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white p-4 shadow-sm dark:border-amber-500/20 dark:from-amber-500/10 dark:to-transparent sm:mx-4 sm:p-5 lg:mx-8"
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-1 gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
+            <ZeroIcon className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-neutral-900 dark:text-white">{zeroHelp.title}</p>
+            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{zeroHelp.body}</p>
+            {offKeys.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">Switched off:</span>
+                {offKeys.map((k) => (
+                  <span
+                    key={k}
+                    className={
+                      offWithData.includes(k)
+                        ? "rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-white"
+                        : "rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300"
+                    }
+                  >
+                    {ASSET_LABELS[k]}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <Button variant="primary" className="w-full shrink-0 sm:w-auto" onClick={zeroHelp.onClick}>
+          {zeroHelp.action}
+        </Button>
+      </div>
+    </div>
+  ) : null;
+
   if (activeProfileId === "all") {
     return (
       <>
+        {zeroValueBanner}
         <Toast
           isVisible={toast.show}
           message={toast.message}
@@ -998,6 +1115,7 @@ export default function HomePage() {
 
   return (
     <>
+      {zeroValueBanner}
       {/* Toast Notification - Moved outside to escape 'transform' context */}
       <Toast
         isVisible={toast.show}
