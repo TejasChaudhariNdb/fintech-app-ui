@@ -2,9 +2,9 @@
 
 // Shared pieces of the compact holdings tables (Stocks, Mutual Funds): column picker,
 // sortable header, family-holder dots with a value popover, and the dot legend.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, SlidersHorizontal, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, SlidersHorizontal, XCircle } from "lucide-react";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import Select from "@/components/ui/Select";
 
@@ -51,7 +51,7 @@ export function ColumnPicker({ columns, hidden, onToggle, onReset }: {
   }, []);
   return (
     <details ref={ref} className="relative ml-auto">
-      <summary className="list-none cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-xs font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-white/10">
+      <summary className="list-none cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-white/5 border border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none text-xs font-bold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-white/10">
         <SlidersHorizontal size={13} /> Columns
         {hidden.length > 0 && (
           <span className="px-1.5 rounded-full bg-primary-600 text-white text-[10px] leading-4">{columns.length - hidden.length}/{columns.length}</span>
@@ -190,7 +190,7 @@ export function SortControl({ value, onChange, ascending, isText, onFlip, ariaLa
 }) {
   const label = isText ? (ascending ? "A→Z" : "Z→A") : (ascending ? "Low→High" : "High→Low");
   return (
-    <div className="flex items-center shrink-0 bg-neutral-100 dark:bg-white/5 rounded-xl">
+    <div className="flex items-center shrink-0 bg-white dark:bg-white/5 border border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none rounded-xl">
       <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}
         className="pl-3 pr-2 py-2 bg-transparent text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
         {children}
@@ -211,7 +211,7 @@ export function TaxReportButton({ fy, onFyChange, onDownload, busy }: {
   fy: string; onFyChange: (fy: string) => void; onDownload: () => void; busy: boolean;
 }) {
   return (
-    <div className="flex items-center shrink-0 bg-neutral-100 dark:bg-white/5 rounded-xl">
+    <div className="flex items-center shrink-0 bg-white dark:bg-white/5 border border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none rounded-xl">
       <button type="button" onClick={onDownload} disabled={busy} title="Download capital gains tax report (LTCG / STCG CSV)"
         className="flex items-center gap-1.5 pl-3 pr-2 py-2 rounded-l-xl text-xs font-semibold whitespace-nowrap text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-white/10 disabled:opacity-60">
         {busy
@@ -223,6 +223,45 @@ export function TaxReportButton({ fy, onFyChange, onDownload, busy }: {
         className="pl-2 pr-2.5 py-2 border-l border-neutral-200 dark:border-white/10 bg-transparent text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
         {TAX_FYS.map((f) => <option key={f} value={f}>FY {f.slice(2, 4)}-{f.slice(5)}</option>)}
       </Select>
+    </div>
+  );
+}
+
+/** Row that scrolls sideways when it does not fit, with ‹ › buttons so phone users can tell there is more. */
+export function ScrollRow({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setEdge((e) => (e.left === left && e.right === right ? e : { left, right }));
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => { el.removeEventListener("scroll", update); ro.disconnect(); };
+  }, [update]);
+  useEffect(update); // children can change width (a filter appears) without resizing the row
+  const nudge = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.7, behavior: "smooth" });
+  const btn = "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-surface border border-neutral-200 dark:border-white/10 shadow-md text-neutral-700 dark:text-neutral-200";
+  return (
+    <div className="relative min-w-0">
+      <div ref={ref} className={`overflow-x-auto no-scrollbar ${className}`}>{children}</div>
+      {edge.left && (
+        <button type="button" aria-label="Scroll left" onClick={() => nudge(-1)} className={`${btn} left-0`}>
+          <ChevronLeft size={16} />
+        </button>
+      )}
+      {edge.right && (
+        <button type="button" aria-label="Scroll right" onClick={() => nudge(1)} className={`${btn} right-0`}>
+          <ChevronRight size={16} />
+        </button>
+      )}
     </div>
   );
 }

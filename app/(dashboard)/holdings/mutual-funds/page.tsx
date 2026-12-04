@@ -16,7 +16,7 @@ import {
 } from "@/lib/mfFilters";
 import MfXirrChart from "@/components/features/MfXirrChart";
 import SchemeCard from "@/components/features/SchemeCard";
-import { ColumnPicker, HolderDots, HoldersLegend, SortControl, SortHeader, TaxReportButton, useHiddenColumns } from "@/components/features/HoldingsTableParts";
+import { ColumnPicker, HolderDots, HoldersLegend, ScrollRow, SortControl, SortHeader, TaxReportButton, useHiddenColumns } from "@/components/features/HoldingsTableParts";
 import Card from "@/components/ui/Card";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import ShareStockModal from "@/components/features/ShareStockModal";
@@ -968,7 +968,7 @@ export default function MutualFundsPage() {
               placeholder="Search schemes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-16 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-sm outline-none transition-all dark:text-white"
+              className="w-full pl-9 pr-16 py-2 bg-white dark:bg-white/5 border border-neutral-200 dark:border-transparent shadow-sm dark:shadow-none focus:border-primary-500 rounded-xl text-sm placeholder:text-neutral-400 outline-none transition-all dark:text-white"
             />
             {searchQuery ? (
               <button
@@ -979,9 +979,9 @@ export default function MutualFundsPage() {
               </button>
             ) : null}
           </div>
-          <div className="flex gap-2 items-center overflow-x-auto no-scrollbar pb-1 max-w-full md:overflow-visible md:pb-0">
+          <ScrollRow className="flex gap-2 items-center pb-1 md:overflow-visible md:pb-0">
             {/* View Mode Toggle: Segmented Control */}
-            <div className="flex items-center p-0.5 bg-neutral-100 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 rounded-xl text-xs font-semibold shrink-0">
+            <div className="flex items-center p-0.5 bg-neutral-200/60 dark:bg-white/5 border border-neutral-200 dark:border-white/10 rounded-xl text-xs font-semibold shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode("detailed")}
@@ -1034,13 +1034,13 @@ export default function MutualFundsPage() {
             </SortControl>
 
             <TaxReportButton fy={selectedFy} onFyChange={setSelectedFy} onDownload={handleDownloadTaxReport} busy={isDownloadingReport} />
-          </div>
+          </ScrollRow>
         </div>
 
         <div className="space-y-4">
           {/* BUG-035: filter chips. Saved with the list view so they stay after navigating away.
               Phones: one row that scrolls sideways; wider screens wrap. */}
-          <div className="flex items-center gap-2 mb-3 px-1 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
+          <ScrollRow className="flex items-center gap-2 px-1 pb-1 sm:pb-0 sm:flex-wrap sm:overflow-visible">
             {MF_CATEGORY_OPTIONS.map((opt) => {
               const on = mfFilters.categories.includes(opt.value);
               return (
@@ -1057,7 +1057,7 @@ export default function MutualFundsPage() {
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap ${
                     on
                       ? "bg-primary-600 text-white border-primary-600"
-                      : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
+                      : "bg-white dark:bg-white/5 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none hover:border-neutral-300"
                   }`}
                 >
                   {opt.label}
@@ -1072,7 +1072,7 @@ export default function MutualFundsPage() {
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap outline-none cursor-pointer ${
                 mfFilters.plan !== "ALL"
                   ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
-                  : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
+                  : "bg-white dark:bg-white/5 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none hover:border-neutral-300"
               }`}
             >
               <option value="ALL">Plan: All</option>
@@ -1086,7 +1086,7 @@ export default function MutualFundsPage() {
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap ${
                 mfFilters.sifOnly
                   ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
-                  : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
+                  : "bg-white dark:bg-white/5 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none hover:border-neutral-300"
               }`}
             >
               SIF only
@@ -1099,7 +1099,7 @@ export default function MutualFundsPage() {
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap outline-none cursor-pointer ${
                   hideZeroBalance || showOnlyZero
                     ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
-                    : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
+                    : "bg-white dark:bg-white/5 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-transparent shadow-xs dark:shadow-none hover:border-neutral-300"
                 }`}
               >
                 <option value="hide">{`0 bal: Hidden (${zeroBalanceCount})`}</option>
@@ -1116,7 +1116,7 @@ export default function MutualFundsPage() {
                 Clear filters
               </button>
             )}
-          </div>
+          </ScrollRow>
 
           {filteredSchemes.length > 0 ? (
             viewMode === "compact" ? (

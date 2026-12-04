@@ -821,7 +821,7 @@ export default function StocksPage() {
                 placeholder="Search by symbol or company..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-16 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-sm outline-none transition-all dark:text-white"
+                className="w-full pl-9 pr-16 py-2 bg-white dark:bg-white/5 border border-neutral-200 dark:border-transparent shadow-sm dark:shadow-none focus:border-primary-500 rounded-xl text-sm placeholder:text-neutral-400 outline-none transition-all dark:text-white"
               />
               {searchQuery ? (
                 <button
@@ -835,7 +835,7 @@ export default function StocksPage() {
             <div className="flex gap-2 flex-wrap items-center">
               {/* View Toggle: Segmented Control (Cards vs Compact) */}
               <div
-                className="flex items-center p-0.5 bg-neutral-100 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 rounded-xl shadow-xs"
+                className="flex items-center p-0.5 bg-neutral-200/60 dark:bg-white/5 border border-neutral-200 dark:border-white/10 rounded-xl shadow-xs"
                 role="group"
                 aria-label="Holdings View Mode"
               >
