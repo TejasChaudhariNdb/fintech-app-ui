@@ -747,7 +747,7 @@ export default function StocksPage() {
 
           {/* Stats Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">
                 Total Value
               </p>
@@ -757,7 +757,7 @@ export default function StocksPage() {
                 </PrivacyMask>
               </p>
             </Card>
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">
                 Total Investment
               </p>
@@ -767,7 +767,7 @@ export default function StocksPage() {
                 </PrivacyMask>
               </p>
             </Card>
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">
                 Total P&amp;L
               </p>
@@ -786,7 +786,7 @@ export default function StocksPage() {
                 </p>
               </div>
             </Card>
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               {/* Two XIRRs on this page use different trades: this card counts every trade
                   (sold stocks included); the benchmark card below counts current holdings only. */}
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">
@@ -864,6 +864,12 @@ export default function StocksPage() {
                   <span>Compact</span>
                 </button>
               </div>
+
+              {viewMode === "compact" && (
+                <div className="hidden md:block shrink-0">
+                  <ColumnPicker columns={COMPACT_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
+                </div>
+              )}
 
               <SortControl value={sortBy} onChange={(v) => setSortBy(v as SortKey)} ariaLabel="Sort stocks"
                 isText={sortBy === "symbol"} ascending={sortOrder === "asc"}
@@ -1085,7 +1091,10 @@ export default function StocksPage() {
                     .map((id) => ({ id, name: profiles.find((pr) => pr.id === id)?.name ?? "Member", relation: getRelationForProfile(id) }))} />
                 )}
                 {/* Column picker: users choose which columns the compact table shows */}
-                <ColumnPicker columns={COMPACT_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
+                {/* Desktop shows this in the toolbar */}
+                <div className="ml-auto md:hidden">
+                  <ColumnPicker columns={COMPACT_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
+                </div>
               </div>
 
               <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">

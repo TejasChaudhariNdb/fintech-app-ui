@@ -874,7 +874,7 @@ export default function MutualFundsPage() {
             </button>
             <button
               onClick={() => router.push("/sips")}
-              className="flex-1 sm:flex-none h-10 px-2.5 sm:px-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 rounded-xl text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors whitespace-nowrap shadow-sm dark:shadow-none active:scale-[0.98]">
+              className="flex-1 sm:flex-none h-10 px-2.5 sm:px-3.5 bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 rounded-xl text-neutral-700 dark:text-neutral-200 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 hover:bg-neutral-50 dark:hover:bg-white/10 transition-colors whitespace-nowrap shadow-sm dark:shadow-none active:scale-[0.98]">
               <CalendarClock size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>My SIPs</span>
             </button>
@@ -909,19 +909,19 @@ export default function MutualFundsPage() {
         {/* BUG-037: summary cards, same layout as the stocks summary */}
         {schemes.length > 0 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-1">
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">Total Value</p>
               <p className="text-lg sm:text-2xl font-bold text-neutral-900 dark:text-white">
                 <PrivacyMask>{fmtInr(mfTotals.current)}</PrivacyMask>
               </p>
             </Card>
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">Total Investment</p>
               <p className="text-lg sm:text-2xl font-bold text-neutral-900 dark:text-white">
                 <PrivacyMask>{fmtInr(mfTotals.invested)}</PrivacyMask>
               </p>
             </Card>
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">Total P&amp;L</p>
               <div className={`flex items-baseline gap-1.5 flex-wrap ${mfPnl >= 0 ? "text-green-500" : "text-red-500"}`}>
                 <p className="text-lg sm:text-2xl font-bold">
@@ -936,7 +936,7 @@ export default function MutualFundsPage() {
                 </p>
               </div>
             </Card>
-            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-center rounded-2xl">
+            <Card className="p-4 bg-white dark:bg-surface border border-neutral-200 dark:border-white/5 flex flex-col justify-start rounded-2xl">
               <p className="text-xs uppercase tracking-[0.18em] text-neutral-500 mb-2">XIRR (current holdings)</p>
               <p className={`text-lg sm:text-2xl font-bold ${mfXirr === null ? "text-neutral-500" : mfXirr >= 0 ? "text-green-500" : "text-red-500"}`}>
                 {mfXirr === null ? "--" : fmtPct(mfXirr)}
@@ -979,7 +979,7 @@ export default function MutualFundsPage() {
               </button>
             ) : null}
           </div>
-          <div className="flex gap-2 items-center overflow-x-auto no-scrollbar pb-1 max-w-full">
+          <div className="flex gap-2 items-center overflow-x-auto no-scrollbar pb-1 max-w-full md:overflow-visible md:pb-0">
             {/* View Mode Toggle: Segmented Control */}
             <div className="flex items-center p-0.5 bg-neutral-100 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 rounded-xl text-xs font-semibold shrink-0">
               <button
@@ -1010,6 +1010,12 @@ export default function MutualFundsPage() {
               </button>
             </div>
 
+            {viewMode === "compact" && (
+              <div className="hidden md:block shrink-0">
+                <ColumnPicker columns={MF_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
+              </div>
+            )}
+
             <SortControl value={sortBy} onChange={(v) => setSortBy(v as MfSortKey)} ariaLabel="Sort schemes"
               isText={sortBy === "name"}
               // "name" sorts A-Z when the order is "desc" (see the sort above)
@@ -1034,7 +1040,7 @@ export default function MutualFundsPage() {
         <div className="space-y-4">
           {/* BUG-035: filter chips. Saved with the list view so they stay after navigating away.
               Phones: one row that scrolls sideways; wider screens wrap. */}
-          <div className="flex items-center gap-2 mb-3 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
+          <div className="flex items-center gap-2 mb-3 px-1 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
             {MF_CATEGORY_OPTIONS.map((opt) => {
               const on = mfFilters.categories.includes(opt.value);
               return (
@@ -1121,7 +1127,10 @@ export default function MutualFundsPage() {
                     <HoldersLegend holders={Array.from(new Set(filteredSchemes.flatMap((s) => (s.profile_breakdown || []).map((pb: any) => pb.profile_id as number))))
                       .map((id) => ({ id, name: profiles.find((pr) => pr.id === id)?.name ?? "Member", relation: getRelationForProfile(id) }))} />
                   )}
-                  <ColumnPicker columns={MF_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
+                  {/* Desktop shows this in the toolbar; the toolbar scrolls on phones, which would clip the menu */}
+                  <div className="ml-auto md:hidden">
+                    <ColumnPicker columns={MF_COLUMNS} hidden={hiddenCols} onToggle={toggleCol} onReset={resetCols} />
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin">
