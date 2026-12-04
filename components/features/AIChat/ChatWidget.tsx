@@ -1069,7 +1069,7 @@ export default function ChatWidget() {
                   touchAction: "none",
                 }
           }
-          className={`fixed z-40 group h-11 sm:h-12 shadow-[0_8px_25px_rgba(99,102,241,0.35)] dark:shadow-[0_8px_30px_rgba(99,102,241,0.45)] flex items-center gap-2 border border-white/25 bg-gradient-to-r from-primary-600 via-indigo-600 to-purple-600 hover:shadow-indigo-500/40 text-white rounded-full px-4 sm:px-5 cursor-grab active:cursor-grabbing backdrop-blur-xl font-sans select-none ${
+          className={`fixed z-40 group h-11 sm:h-12 shadow-[0_8px_25px_rgba(99,102,241,0.35)] dark:shadow-[0_8px_30px_rgba(99,102,241,0.45)] flex items-center gap-1.5 border border-white/25 bg-gradient-to-r from-primary-600 via-indigo-600 to-purple-600 hover:shadow-indigo-500/40 text-white rounded-full px-3.5 sm:px-4 cursor-grab active:cursor-grabbing backdrop-blur-xl font-sans select-none ${
             isBtnDragging
               ? "scale-105 shadow-2xl opacity-95 transition-none ring-2 ring-primary-400/50"
               : "transition-transform hover:scale-105 active:scale-95 duration-150"
@@ -1077,11 +1077,8 @@ export default function ChatWidget() {
           aria-label="Open Arthavi AI Assistant (Hold and drag to reposition)"
           title="Drag to reposition anywhere on screen"
         >
-          <div className="relative flex items-center justify-center pointer-events-none">
-            <Sparkles size={17} className="relative z-10 animate-pulse" />
-            <div className="absolute inset-0 bg-white/40 blur-md rounded-full" />
-          </div>
-          <span className="font-bold text-xs sm:text-sm tracking-tight pointer-events-none">Ask AI</span>
+          <Sparkles size={18} className="pointer-events-none" />
+          <span className="font-bold text-sm tracking-wide pointer-events-none">AI</span>
         </button>
       )}
 
