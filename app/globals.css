@@ -141,6 +141,27 @@
     user-select: text;
   }
 
+  /* No iOS long-press link/image preview sheet or image drag ghost */
+  a, img {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+
+  /* Hide the focus ring after a tap; keyboard focus (focus-visible) still shows it */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Native-style press feedback on touch screens; utility classes (active:scale-*) still win */
+  @media (hover: none) {
+    a, button, [role="button"] {
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    a:active, button:active:not(:disabled), [role="button"]:active {
+      opacity: 0.7;
+    }
+  }
+
   @media (max-width: 400px) {
     html {
       font-size: 14px;
