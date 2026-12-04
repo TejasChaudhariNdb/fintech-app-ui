@@ -38,6 +38,8 @@ export interface FixedIncomeFormData {
   balance_as_of_date?: string;
   cumulative_deposits?: number;
   planned_annual_deposit?: number;
+  /** RD: monthly instalment. Older RDs saved as one lump sum have none */
+  installment_amount?: number | null;
 }
 
 interface FixedIncomeFormProps {
@@ -162,7 +164,7 @@ export default function FixedIncomeForm({
 
   // For standard FD: principal amount. For PPF: fallback or sync with current balance
   const [principalStr, setPrincipalStr] = useState<string>(
-    initialData ? String(initialData.principal_amount) : ""
+    initialData?.installment_amount ? String(initialData.installment_amount) : initialData ? String(initialData.principal_amount) : ""
   );
 
   // PPF Specific fields
@@ -231,6 +233,10 @@ export default function FixedIncomeForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isPPF = depositType === "PPF" || depositType === "EPF";
+  // New RDs are entered as a monthly instalment; an older RD saved as one lump sum keeps that until edited here
+  const [rdSwitchedToMonthly, setRdSwitchedToMonthly] = useState(false);
+  const isMonthlyRD = depositType === "RD" &&
+    (rdSwitchedToMonthly || !initialData || initialData.deposit_type !== "RD" || !!initialData.installment_amount);
   const ppfName = depositType === "EPF" ? "EPF" : "PPF";
 
   // Auto-calculation of Maturity Value
@@ -301,31 +307,48 @@ export default function FixedIncomeForm({
 
     // Bank method, same as backend compound_between(): whole periods by calendar months from the start
     // date, then simple interest (days / 365) on the days left over.
-    const [sy, sm, sd] = startDate.split("-").map(Number);
-    const startUtc = Date.UTC(sy, sm - 1, sd);
     const [ey, em, ed] = maturityDate.split("-").map(Number);
     const endUtc = Date.UTC(ey, em - 1, ed);
-    const addMonths = (k: number) => {
-      const lastDay = new Date(Date.UTC(sy, sm - 1 + k + 1, 0)).getUTCDate();  // relativedelta clamps to month end
-      return Date.UTC(sy, sm - 1 + k, Math.min(sd, lastDay));
-    };
     const dayMs = 86_400_000;
-    let maturityVal: number;
-    if (frequency === "SIMPLE") {
-      maturityVal = principalNum * (1 + (rateNum / 100) * Math.round((endUtc - startUtc) / dayMs) / 365);
-    } else {
+    const monthsFrom = (y: number, m: number, d: number, k: number) => {
+      const lastDay = new Date(Date.UTC(y, m - 1 + k + 1, 0)).getUTCDate();  // relativedelta clamps to month end
+      return Date.UTC(y, m - 1 + k, Math.min(d, lastDay));
+    };
+    const [sy, sm, sd] = startDate.split("-").map(Number);
+    const grow = (amount: number, fromUtc: number) => {
+      const from = new Date(fromUtc);
+      const [fy, fm, fd] = [from.getUTCFullYear(), from.getUTCMonth() + 1, from.getUTCDate()];
+      if (frequency === "SIMPLE") return amount * (1 + (rateNum / 100) * Math.round((endUtc - fromUtc) / dayMs) / 365);
       const months = ({ MONTHLY: 1, QUARTERLY: 3, HALF_YEARLY: 6, ANNUALLY: 12 } as Record<string, number>)[frequency] || 3;
       let periods = 0;
-      while (periods < 2400 && addMonths(months * (periods + 1)) <= endUtc) periods++;
-      const leftoverDays = Math.round((endUtc - addMonths(months * periods)) / dayMs);
-      maturityVal = principalNum * Math.pow(1 + (rateNum / 100) * (months / 12), periods) * (1 + (rateNum / 100) * leftoverDays / 365);
+      while (periods < 2400 && monthsFrom(fy, fm, fd, months * (periods + 1)) <= endUtc) periods++;
+      const leftoverDays = Math.round((endUtc - monthsFrom(fy, fm, fd, months * periods)) / dayMs);
+      return amount * Math.pow(1 + (rateNum / 100) * (months / 12), periods) * (1 + (rateNum / 100) * leftoverDays / 365);
+    };
+
+    if (isMonthlyRD) {
+      // Same as backend rd_values(): each monthly instalment compounds from its own date to maturity
+      let maturityVal = 0;
+      let count = 0;
+      for (let k = 0; k < 1200; k++) {
+        const d = monthsFrom(sy, sm, sd, k);
+        if (d >= endUtc) break;
+        maturityVal += grow(principalNum, d);
+        count++;
+      }
+      const totalDeposit = principalNum * count;
+      return { maturityVal, interestVal: Math.max(0, maturityVal - totalDeposit), totalYears: years, totalDeposit, count };
     }
 
+    const maturityVal = grow(principalNum, Date.UTC(sy, sm - 1, sd));
     const interestVal = Math.max(0, maturityVal - principalNum);
     return { maturityVal, interestVal, totalYears: years };
   };
 
-  const { maturityVal, interestVal, totalYears } = calculateMaturity();
+  const preview = calculateMaturity() as {
+    maturityVal: number; interestVal: number; totalYears: number; totalDeposit?: number; count?: number;
+  };
+  const { maturityVal, interestVal, totalYears } = preview;
 
   const handleApplyTenure = (months: number, is80c?: boolean) => {
     if (!startDate) return;
@@ -408,6 +431,8 @@ export default function FixedIncomeForm({
       setErrorMsg(
         isPPF
           ? `Please enter your current ${ppfName} account balance.`
+          : isMonthlyRD
+          ? "Please enter the monthly instalment."
           : "Please enter a valid principal deposit amount."
       );
       return;
@@ -453,6 +478,7 @@ export default function FixedIncomeForm({
         balance_as_of_date: isPPF ? balanceAsOfDate : undefined,
         cumulative_deposits: isPPF && cumulativeDepositsNum > 0 ? cumulativeDepositsNum : undefined,
         planned_annual_deposit: isPPF ? plannedAnnualDepositNum : undefined,
+        installment_amount: isMonthlyRD ? principalNum : null,
       });
     } catch (err: any) {
       setErrorMsg(err?.message || "Failed to save fixed income asset.");
@@ -641,6 +667,7 @@ export default function FixedIncomeForm({
                   onChange={(e) => {
                     setCurrentBalanceStr(e.target.value);
                     setPrincipalStr(e.target.value);
+                    setBalanceAsOfDate(todayString());  // a new balance is today's unless the date is changed below
                   }}
                   className="w-full bg-white dark:bg-[#121620] border border-neutral-200 dark:border-white/10 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-2xl pl-8 pr-4 py-2.5 text-base font-bold text-neutral-900 dark:text-white outline-none transition-all tabular-nums"
                 />
@@ -720,7 +747,8 @@ export default function FixedIncomeForm({
         /* ── STANDARD PRINCIPAL AMOUNT (For Bank FD / Corporate FD / RD) ── */
         <div>
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1.5 uppercase tracking-wider">
-            Principal Amount (₹) <span className="text-red-500">*</span>
+            {isMonthlyRD ? "Monthly Instalment (₹)" : depositType === "RD" ? "Total Deposited (₹)" : "Principal Amount (₹)"}{" "}
+            <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-neutral-400">
@@ -738,6 +766,24 @@ export default function FixedIncomeForm({
             />
           </div>
           <AmountHint value={principalStr} />
+          {isMonthlyRD && (
+            <p className="text-[11px] text-neutral-500 mt-1">Paid every month from the start date until maturity.</p>
+          )}
+          {depositType === "RD" && !isMonthlyRD && (
+            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+              Saved earlier as one lump sum, so its value is approximate.{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setRdSwitchedToMonthly(true);
+                  setPrincipalStr("");
+                }}
+                className="font-bold underline"
+              >
+                Enter the monthly instalment instead
+              </button>
+            </p>
+          )}
 
           <div className="flex items-center gap-1 mt-2 flex-wrap">
             {PRINCIPAL_CHIPS.map((chip) => (
@@ -998,9 +1044,11 @@ export default function FixedIncomeForm({
 
           <div className="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-500/15">
             <div>
-              <div className="text-[11px] text-neutral-500">{isPPF ? "Current Balance" : "Principal"}</div>
+              <div className="text-[11px] text-neutral-500">
+                {isPPF ? "Current Balance" : isMonthlyRD ? `Deposits (${preview.count ?? 0} × ₹${Math.round(principalNum).toLocaleString("en-IN")})` : "Principal"}
+              </div>
               <div className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white tabular-nums">
-                ₹{Math.round(principalNum).toLocaleString("en-IN")}
+                ₹{Math.round(isMonthlyRD ? preview.totalDeposit ?? 0 : principalNum).toLocaleString("en-IN")}
               </div>
             </div>
 

@@ -38,6 +38,8 @@ import {
   AlertCircle,
   IndianRupee,
   Layers,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import Select from "@/components/ui/Select";
 import { todayString } from "@/components/ui/DatePicker";
@@ -71,6 +73,12 @@ interface FixedIncomeItem {
   balance_as_of_date?: string | null;
   cumulative_deposits?: number | null;
   planned_annual_deposit?: number | null;
+  /** RD paid monthly: instalment, how many paid so far / in all, and the total to be deposited */
+  installment_amount?: number | null;
+  installments_paid?: number | null;
+  installments_total?: number | null;
+  total_deposit?: number | null;
+  closed_on?: string | null;
   created_at?: string | null;
 }
 
@@ -287,6 +295,7 @@ export default function FixedIncomePage() {
   const [activeFilter, setActiveFilter] = useState<string>("ALL");
   const [horizonFilter, setHorizonFilter] = useState<HorizonFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showClosed, setShowClosed] = useState(false);
   const [sortField, setSortField] = useState<SortField>("maturity_date");
   const [sortAsc, setSortAsc] = useState(true);
 
@@ -486,6 +495,19 @@ export default function FixedIncomePage() {
     await loadData();
   };
 
+  // Closed (withdrawn) deposits stay as history but leave net worth and every total
+  const handleToggleClosed = async (item: FixedIncomeItem) => {
+    const closing = item.status !== "CLOSED";
+    if (closing && !confirm("Mark this deposit as closed? It will stop counting in your net worth.")) return;
+    try {
+      await api.updateFixedIncomeHolding(item.id, { status: closing ? "CLOSED" : "ACTIVE" });
+      showToast(closing ? "Deposit marked as closed" : "Deposit reopened");
+      await loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to update deposit");
+    }
+  };
+
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this deposit record?")) return;
     try {
@@ -558,8 +580,11 @@ export default function FixedIncomePage() {
   };
 
   // Filtered & Sorted Items
+  const closedCount = holdings.filter((h) => h.status === "CLOSED").length;
   const filteredHoldings = useMemo(() => {
     return holdings.filter((item) => {
+      // Closed deposits are only listed in the "Closed" view
+      if ((item.status === "CLOSED") !== showClosed) return false;
       // Type Filter
       if (!matchesTypeFilter(item.deposit_type, activeFilter)) return false;
 
@@ -584,7 +609,7 @@ export default function FixedIncomePage() {
 
       return true;
     });
-  }, [holdings, activeFilter, horizonFilter, searchQuery]);
+  }, [holdings, activeFilter, horizonFilter, searchQuery, showClosed]);
 
   const sortedHoldings = useMemo(() => {
     return [...filteredHoldings].sort((a, b) => {
@@ -898,6 +923,19 @@ export default function FixedIncomePage() {
 
           {/* Search & Sort Controls */}
           <div className="flex items-center gap-2 flex-1 md:max-w-md justify-end">
+            {(closedCount > 0 || showClosed) && (
+              <button
+                onClick={() => setShowClosed((v) => !v)}
+                className={`shrink-0 px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                  showClosed
+                    ? "bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-900"
+                    : "bg-white dark:bg-white/5 border-neutral-200 dark:border-white/10 text-neutral-600 dark:text-neutral-300"
+                }`}
+                title={showClosed ? "Back to open deposits" : "Show closed deposits"}
+              >
+                {showClosed ? "Open deposits" : `Closed (${closedCount})`}
+              </button>
+            )}
             <div className="relative flex-1">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input
@@ -1418,6 +1456,11 @@ export default function FixedIncomePage() {
                       </td>
                       <td className="py-3 px-3 text-right font-bold tabular-nums text-neutral-900 dark:text-white whitespace-nowrap">
                         <PrivacyMask>₹{item.principal_amount.toLocaleString("en-IN")}</PrivacyMask>
+                        {item.installments_total ? (
+                          <div className="text-[10px] font-medium text-neutral-400">
+                            {item.installments_paid}/{item.installments_total} instalments
+                          </div>
+                        ) : null}
                       </td>
                       <td className="py-3 px-3 text-right tabular-nums text-neutral-800 dark:text-neutral-200 whitespace-nowrap">
                         {item.interest_rate_pct}%
@@ -1426,7 +1469,11 @@ export default function FixedIncomePage() {
                         {formatDatePretty(item.maturity_date)}
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {isMatured ? (
+                        {item.status === "CLOSED" ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500">
+                            Closed{item.closed_on ? ` ${formatDatePretty(item.closed_on)}` : ""}
+                          </span>
+                        ) : isMatured ? (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-white/10 text-neutral-500">
                             Matured
                           </span>
@@ -1454,6 +1501,13 @@ export default function FixedIncomePage() {
                             title="Edit"
                           >
                             <Edit2 size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleToggleClosed(item)}
+                            className="p-1 rounded text-neutral-400 hover:text-neutral-700 transition-colors"
+                            title={item.status === "CLOSED" ? "Reopen" : "Mark as closed (withdrawn / paid out)"}
+                          >
+                            {item.status === "CLOSED" ? <ArchiveRestore size={13} /> : <Archive size={13} />}
                           </button>
                           <button
                             onClick={() => handleDelete(item.id)}
@@ -1628,7 +1682,11 @@ export default function FixedIncomePage() {
 
                     {/* Status Pill & Action Menu */}
                     <div className="flex items-center gap-2">
-                      {isMatured ? (
+                      {item.status === "CLOSED" ? (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-white/10 text-neutral-700 dark:text-neutral-300">
+                          Closed
+                        </span>
+                      ) : isMatured || item.days_to_maturity < 0 ? (
                         <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-white/10 text-neutral-700 dark:text-neutral-300">
                           Matured
                         </span>
@@ -1648,6 +1706,13 @@ export default function FixedIncomePage() {
                         title="Edit Deposit"
                       >
                         <Edit2 size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleToggleClosed(item)}
+                        className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
+                        title={item.status === "CLOSED" ? "Reopen" : "Mark as closed (withdrawn / paid out)"}
+                      >
+                        {item.status === "CLOSED" ? <ArchiveRestore size={14} /> : <Archive size={14} />}
                       </button>
                       <button
                         onClick={() => handleDelete(item.id)}
@@ -1794,6 +1859,11 @@ export default function FixedIncomePage() {
                 is_tax_saving: editingItem.is_tax_saving,
                 notes: editingItem.notes || undefined,
                 profile_id: editingItem.profile_id,
+                current_balance: editingItem.current_balance ?? undefined,
+                balance_as_of_date: editingItem.balance_as_of_date ?? undefined,
+                cumulative_deposits: editingItem.cumulative_deposits ?? undefined,
+                planned_annual_deposit: editingItem.planned_annual_deposit ?? undefined,
+                installment_amount: editingItem.installment_amount ?? null,
               }
             : null
         }
