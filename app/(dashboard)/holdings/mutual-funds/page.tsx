@@ -13,6 +13,7 @@ import {
   isMfFilterActive,
   loadMfFilters,
   saveMfFilters,
+  splitSchemeName,
 } from "@/lib/mfFilters";
 import MfXirrChart from "@/components/features/MfXirrChart";
 import SchemeCard from "@/components/features/SchemeCard";
@@ -1169,6 +1170,7 @@ export default function MutualFundsPage() {
                         const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
                         const price = (v: number | null | undefined) => (v === null || v === undefined ? "--" : `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
                         const short = Boolean(scheme.held_under_one_year);
+                        const nm = splitSchemeName(scheme.scheme);
                         const x = scheme.xirr === undefined || scheme.xirr === null ? null : rateToShow(scheme.xirr, scheme.return_pct, short);
                         const cells: Record<string, React.ReactNode> = {
                           nav: price(scheme.nav),
@@ -1190,12 +1192,15 @@ export default function MutualFundsPage() {
                         return (
                           <tr key={scheme.scheme_id} onClick={() => router.push(`/holdings/${scheme.scheme_id}`)}
                             className="group cursor-pointer hover:bg-neutral-50 dark:hover:bg-surface-highlight">
-                            <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[180px] max-w-[300px]">
+                            <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[200px] max-w-[320px]">
                               <div className="flex items-center gap-2 min-w-0">
                                 <Link href={`/holdings/${scheme.scheme_id}`} onClick={(e) => e.stopPropagation()}
-                                  className="font-bold text-neutral-900 dark:text-white hover:text-primary-600 truncate"
+                                  className="min-w-0 text-neutral-900 dark:text-white hover:text-primary-600"
                                   title={[scheme.scheme, scheme.amc, scheme.category_label].filter(Boolean).join(" · ")}>
-                                  {scheme.scheme}
+                                  <span className="block font-bold leading-snug line-clamp-2">{nm.name}</span>
+                                  {nm.detail && (
+                                    <span className="block text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate">{nm.detail}</span>
+                                  )}
                                 </Link>
                                 {activeProfileId === "all" && scheme.profile_breakdown?.length > 0 && (
                                   <HolderDots title={scheme.scheme} holders={scheme.profile_breakdown.map((pb: any) => ({
