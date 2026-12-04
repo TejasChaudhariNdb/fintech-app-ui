@@ -1239,7 +1239,7 @@ export default function MutualFundsPage() {
                                 </Link>
                                 {activeProfileId === "all" && scheme.profile_breakdown?.length > 0 && (
                                   <HolderDots title={scheme.scheme} holders={scheme.profile_breakdown.map((pb: any) => ({
-                                    id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.current_value || 0,
+                                    id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.current_value || 0, qty: pb.units, qtyLabel: "units",
                                   }))} />
                                 )}
                               </div>

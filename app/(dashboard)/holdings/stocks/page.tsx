@@ -1175,7 +1175,7 @@ export default function StocksPage() {
                               {/* Who holds it: one dot per family member (legend above); tap for values */}
                               {activeProfileId === "all" && stock.profile_breakdown?.length > 0 && (
                                 <HolderDots title={stock.symbol} holders={stock.profile_breakdown.map((pb: any) => ({
-                                  id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.value || 0,
+                                  id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.value || 0, qty: pb.quantity, qtyLabel: "shares",
                                 }))} />
                               )}
                             </div>

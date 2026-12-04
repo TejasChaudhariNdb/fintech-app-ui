@@ -17,7 +17,7 @@ const PROFILE_DOT: Record<string, string> = {
 };
 export const dotClass = (relation?: string) => PROFILE_DOT[(relation || "").toUpperCase()] ?? "bg-pink-500";
 
-export type Holder = { id: number; name: string; relation?: string; value: number };
+export type Holder = { id: number; name: string; relation?: string; value: number; qty?: number; qtyLabel?: string };
 
 /** Hidden column keys, saved per device under `storageKey`. */
 export function useHiddenColumns(storageKey: string) {
@@ -159,7 +159,14 @@ export function HolderDots({ title, holders }: { title: string; holders: Holder[
               {holders.map((h, i) => (
                 <div key={`pop-${h.id}-${i}`} className="flex items-center gap-2 text-sm sm:text-xs">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass(h.relation)}`} />
-                  <span className="flex-1 truncate text-neutral-700 dark:text-neutral-300">{h.name}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block truncate text-neutral-700 dark:text-neutral-300">{h.name}</span>
+                    {h.qty != null && h.qty > 0 && (
+                      <span className="block text-[11px] sm:text-[10px] tabular-nums text-neutral-400">
+                        <PrivacyMask>{h.qty.toLocaleString("en-IN", { maximumFractionDigits: 3 })}</PrivacyMask> {h.qtyLabel ?? "qty"}
+                      </span>
+                    )}
+                  </span>
                   <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">
                     <PrivacyMask>₹{Math.round(h.value).toLocaleString("en-IN")}</PrivacyMask>
                   </span>
