@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, SlidersHorizontal, XCircle } from "lucide-react";
+import Link from "next/link";
+import InfoPopover from "@/components/ui/InfoPopover";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import Select from "@/components/ui/Select";
 
@@ -263,5 +265,41 @@ export function ScrollRow({ className = "", children }: { className?: string; ch
         </button>
       )}
     </div>
+  );
+}
+
+/** A name shown on up to two lines. When it is cut off, an ⓘ after it opens the app's popover with the
+ * full name (and optional extra lines). Checks the rendered text, so short names get no icon. */
+export function ClampedName({ name, details, href }: { name: string; details?: (string | null | undefined)[]; href: string }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const [cut, setCut] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [name]);
+
+  const extra = (details || []).filter(Boolean) as string[];
+  return (
+    <span className="flex items-start gap-1 min-w-0">
+      <Link href={href} ref={ref} onClick={(e) => e.stopPropagation()}
+        className="font-bold leading-snug text-neutral-900 dark:text-white hover:text-primary-600 line-clamp-2"
+        title={[name, ...extra].join(" · ")}>
+        {name}
+      </Link>
+      {cut && (
+        <span className="shrink-0 mt-0.5">
+          <InfoPopover label={name}>
+            <p className="font-semibold text-neutral-900 dark:text-white leading-snug">{name}</p>
+            {extra.length > 0 && <p className="mt-1 text-neutral-500 dark:text-neutral-400">{extra.join(" · ")}</p>}
+          </InfoPopover>
+        </span>
+      )}
+    </span>
   );
 }

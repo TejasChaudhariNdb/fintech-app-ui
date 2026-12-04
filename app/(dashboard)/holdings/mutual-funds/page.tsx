@@ -16,7 +16,7 @@ import {
 } from "@/lib/mfFilters";
 import MfXirrChart from "@/components/features/MfXirrChart";
 import SchemeCard from "@/components/features/SchemeCard";
-import { ColumnPicker, HolderDots, HoldersLegend, ScrollRow, SortControl, SortHeader, TaxReportButton, useHiddenColumns } from "@/components/features/HoldingsTableParts";
+import { ClampedName, ColumnPicker, HolderDots, HoldersLegend, ScrollRow, SortControl, SortHeader, TaxReportButton, useHiddenColumns } from "@/components/features/HoldingsTableParts";
 import Card from "@/components/ui/Card";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import ShareStockModal from "@/components/features/ShareStockModal";
@@ -1192,12 +1192,9 @@ export default function MutualFundsPage() {
                             className="group cursor-pointer hover:bg-neutral-50 dark:hover:bg-surface-highlight">
                             <td className="px-3 py-2 sticky left-0 z-10 bg-white dark:bg-surface group-hover:bg-neutral-50 dark:group-hover:bg-surface-highlight border-b border-neutral-100 dark:border-white/5 min-w-[220px] max-w-[340px]">
                               <div className="flex items-center gap-2 min-w-0">
-                                <Link href={`/holdings/${scheme.scheme_id}`} onClick={(e) => e.stopPropagation()}
-                                  className="font-bold leading-snug text-neutral-900 dark:text-white hover:text-primary-600 line-clamp-2"
-                                  title={[scheme.scheme, scheme.amc, scheme.category_label].filter(Boolean).join(" · ")}>
-                                  {/* Full official name, wrapped: same-named funds differ only in the plan/option at the end */}
-                                  {scheme.scheme}
-                                </Link>
+                                {/* Full official name, wrapped: same-named funds differ only in the plan/option at the end */}
+                                <ClampedName href={`/holdings/${scheme.scheme_id}`} name={scheme.scheme}
+                                  details={[scheme.amc, scheme.category_label]} />
                                 {activeProfileId === "all" && scheme.profile_breakdown?.length > 0 && (
                                   <HolderDots title={scheme.scheme} holders={scheme.profile_breakdown.map((pb: any) => ({
                                     id: pb.profile_id, name: pb.profile_name, relation: getRelationForProfile(pb.profile_id), value: pb.current_value || 0, qty: pb.units, qtyLabel: "units",
