@@ -33,6 +33,8 @@ export interface InsurancePolicyFormData {
   premium_paid_until?: string | null;
   /** BUG-106 ULIP: total premiums actually paid, when it differs from the schedule; null clears it */
   premiums_paid_override?: number | null;
+  /** Endowment: amount paid on the maturity date; values the policy when no fund units are entered. null clears it */
+  maturity_value?: number | null;
 }
 
 interface InsurancePolicyFormProps {
@@ -110,6 +112,10 @@ export default function InsurancePolicyForm({
   const [paidOverrideStr, setPaidOverrideStr] = useState<string>(
     initialData?.premiums_paid_override ? String(initialData.premiums_paid_override) : ""
   );
+  const [maturityStr, setMaturityStr] = useState<string>(
+    initialData?.maturity_value ? String(initialData.maturity_value) : ""
+  );
+  const [status, setStatus] = useState<string>(initialData?.status || "ACTIVE");
   const isUlip = policyType === "ULIP_ENDOWMENT";
   // BUG-114: limited-pay life plans (term or endowment) stop premiums before cover ends
   const hasPaidUntil = isUlip || policyType === "TERM_LIFE";
@@ -159,6 +165,15 @@ export default function InsurancePolicyForm({
       setErrorMsg("Please select a policy start date.");
       return;
     }
+    const maturityNum = parseFloat(maturityStr) || 0;
+    if (isUlip && maturityNum > 0 && !endDate) {
+      setErrorMsg("Add the maturity date (cover end date) to use the maturity value.");
+      return;
+    }
+    if (endDate && endDate <= startDate) {
+      setErrorMsg("Cover end date must be after the start date.");
+      return;
+    }
     if (hasPaidUntil && paidUntil && (paidUntil < startDate || (endDate && paidUntil > endDate))) {
       setErrorMsg("Last premium date must be between the start date and the cover end date.");
       return;
@@ -184,18 +199,19 @@ export default function InsurancePolicyForm({
         policy_end_date: endDate || undefined,
         next_premium_due_date: nextDueDate || undefined,
         nominee_name: nominee.trim() || undefined,
-        status: initialData?.status || "ACTIVE",
+        status,
         notes: notes.trim() || undefined,
         profile_id: resolvedProfileId || undefined,
         premium_paid_until: hasPaidUntil && paidUntil ? paidUntil : null,
         premiums_paid_override: isUlip && parseFloat(paidOverrideStr) > 0 ? parseFloat(paidOverrideStr) : null,
+        maturity_value: isUlip && maturityNum > 0 ? maturityNum : null,
       });
     } catch (err: any) {
       setErrorMsg(err?.message || "Failed to save insurance policy.");
     }
   };
 
-  const hasMoreDetails = !!(initialData?.policy_number || initialData?.nominee_name || initialData?.notes || initialData?.premiums_paid_override);
+  const hasMoreDetails = !!(initialData?.policy_number || initialData?.nominee_name || initialData?.notes || initialData?.premiums_paid_override || (initialData?.status && initialData.status !== "ACTIVE"));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -338,6 +354,7 @@ export default function InsurancePolicyForm({
           <Select value={frequency} onChange={(e) => setFrequency(e.target.value)} className={INPUT}>
             <option value="ANNUAL">Yearly</option>
             <option value="HALF_YEARLY">Half-yearly</option>
+            <option value="QUARTERLY">Quarterly</option>
             <option value="MONTHLY">Monthly</option>
             {/* Many ULIPs are bought with one single premium */}
             {(isUlip || frequency === "SINGLE") && <option value="SINGLE">Single (one time)</option>}
@@ -352,7 +369,7 @@ export default function InsurancePolicyForm({
           <DatePicker value={startDate} onChange={(v) => setStartDate(v)} className={INPUT} />
         </div>
         <div>
-          <label className={LABEL}>Cover ends</label>
+          <label className={LABEL}>{isUlip ? "Maturity date" : "Cover ends"}</label>
           <DatePicker value={endDate} clearable onChange={(v) => setEndDate(v)} className={INPUT} />
         </div>
         {frequency !== "SINGLE" && (
@@ -370,6 +387,31 @@ export default function InsurancePolicyForm({
           </div>
         )}
       </div>
+
+      {/* Endowment / traditional plans: valued from the maturity value when no fund units are entered */}
+      {isUlip && (
+        <div>
+          <label className={LABEL}>Maturity value (optional)</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm">₹</span>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              inputMode="decimal"
+              placeholder="Amount you get on the maturity date"
+              value={maturityStr}
+              onChange={(e) => setMaturityStr(e.target.value)}
+              className={`${INPUT} pl-7 tabular-nums`}
+            />
+          </div>
+          <AmountHint value={maturityStr} />
+          <p className="text-[10px] text-neutral-400 mt-1">
+            Counts the policy in your net worth at today&apos;s value, growing to this amount by maturity.
+            ULIPs with fund units use the fund value instead.
+          </p>
+        </div>
+      )}
 
       {/* ── OPTIONAL DETAILS ── */}
       <details open={hasMoreDetails} className="group rounded-xl border border-neutral-200 dark:border-white/10">
@@ -403,6 +445,18 @@ export default function InsurancePolicyForm({
               />
               <AmountHint value={paidOverrideStr} />
               <p className="text-[10px] text-neutral-400 mt-1">Only if premiums changed or you made top-ups</p>
+            </div>
+          )}
+          {initialData && (
+            <div>
+              <label className={LABEL}>Policy status</label>
+              <Select value={status} onChange={(e) => setStatus(e.target.value)} className={INPUT}>
+                <option value="ACTIVE">Active</option>
+                <option value="LAPSED">Lapsed</option>
+                <option value="SURRENDERED">Surrendered</option>
+                <option value="MATURED">Matured</option>
+              </Select>
+              <p className="text-[10px] text-neutral-400 mt-1">Surrendered or matured policies stop counting in net worth.</p>
             </div>
           )}
           <div>

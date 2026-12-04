@@ -31,8 +31,11 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-// BUG-106: a ULIP's funds and returns (null until funds are entered)
+// BUG-106: a ULIP / endowment's value and returns (null until fund units or a maturity value are entered)
 interface UlipReturns {
+  /** funds = units x NAV; maturity = premiums grown toward the maturity value */
+  value_method: "funds" | "maturity";
+  maturity_value: number | null;
   funds: (UlipFundRow & { id: number; value: number })[];
   fund_value: number;
   premiums_paid: number;
@@ -80,6 +83,7 @@ interface InsurancePolicyItem {
   created_at?: string | null;
   premium_paid_until?: string | null;
   premiums_paid_override?: number | null;
+  maturity_value?: number | null;
   ulip?: UlipReturns | null;
 }
 
@@ -349,11 +353,11 @@ export default function InsuranceVaultPage() {
         <Card className="p-4 sm:p-5">
           <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium mb-2 flex items-center gap-1">
             <TrendingUp size={14} className="text-emerald-500" />
-            <span>ULIP Investments ({summary.ulip.count})</span>
+            <span>ULIP &amp; Endowment Investments ({summary.ulip.count})</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <div className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider">Fund Value</div>
+              <div className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider">Value</div>
               <div className="text-base sm:text-xl font-black text-neutral-900 dark:text-white tabular-nums">
                 <PrivacyMask>{formatINRShort(summary.ulip.fund_value)}</PrivacyMask>
               </div>
@@ -580,29 +584,44 @@ export default function InsuranceVaultPage() {
                   const u = item.ulip;
                   if (!u) {
                     return (
-                      <button
-                        type="button"
-                        onClick={() => setFundsItem(item)}
-                        className="mt-3 w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-500/40 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
-                      >
-                        <Plus size={14} /> Add fund units &amp; NAV to track its value
-                      </button>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFundsItem(item)}
+                          className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-500/40 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
+                        >
+                          <Plus size={14} /> ULIP: fund units
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(item)}
+                          className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-500/40 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
+                        >
+                          <Plus size={14} /> Endowment: maturity value
+                        </button>
+                        <p className="col-span-2 text-[11px] text-neutral-400 text-center">
+                          Add one to count this policy in your net worth.
+                        </p>
+                      </div>
                     );
                   }
+                  const byMaturity = u.value_method === "maturity";
                   const short = u.held_under_one_year;
                   const x = rateToShow(u.xirr, u.return_pct, short);
                   return (
                     <div className="mt-3 rounded-2xl bg-neutral-50 dark:bg-white/[0.03] p-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider">
-                          Fund value{u.nav_date ? ` · NAV ${formatDatePretty(u.nav_date)}` : ""}
+                          {byMaturity
+                            ? "Estimated value today"
+                            : `Fund value${u.nav_date ? ` · NAV ${formatDatePretty(u.nav_date)}` : ""}`}
                         </span>
                         <button
                           type="button"
-                          onClick={() => setFundsItem(item)}
+                          onClick={() => (byMaturity ? handleOpenEdit(item) : setFundsItem(item))}
                           className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                         >
-                          Update funds
+                          {byMaturity ? "Edit maturity value" : "Update funds"}
                         </button>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -643,9 +662,16 @@ export default function InsuranceVaultPage() {
                           ))}
                         </div>
                       )}
+                      {byMaturity && u.maturity_value && (
+                        <p className="text-[11px] text-neutral-500">
+                          Grows to <PrivacyMask>₹{Math.round(u.maturity_value).toLocaleString("en-IN")}</PrivacyMask>
+                          {item.policy_end_date ? ` on ${formatDatePretty(item.policy_end_date)}` : ""}. XIRR is the
+                          yearly return that maturity value gives on your premiums.
+                        </p>
+                      )}
                       {!u.counts_as_investment && (
                         <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                          {item.status.toLowerCase()} policy: not counted in the ULIP total.
+                          {item.status.toLowerCase()} policy: not counted in net worth.
                         </p>
                       )}
                     </div>
@@ -688,6 +714,7 @@ export default function InsuranceVaultPage() {
                 profile_id: editingItem.profile_id,
                 premium_paid_until: editingItem.premium_paid_until ?? null,
                 premiums_paid_override: editingItem.premiums_paid_override ?? null,
+                maturity_value: editingItem.maturity_value ?? null,
               }
             : null
         }
