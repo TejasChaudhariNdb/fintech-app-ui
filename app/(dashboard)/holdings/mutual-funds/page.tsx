@@ -471,6 +471,21 @@ export default function MutualFundsPage() {
 
       return sortOrder === "desc" ? comparison : -comparison;
     });
+
+  // XIRR for the Total row: the filtered funds' cash flows together (e.g. all Large caps), from the backend.
+  const totalIdsKey = filteredSchemes.map((s) => s.scheme_id).sort((a, b) => a - b).join(",");
+  const [groupXirr, setGroupXirr] = useState<{ key: string; xirr: number | null; short: boolean } | null>(null);
+  useEffect(() => {
+    if (viewMode !== "compact" || !totalIdsKey.includes(",")) return;
+    let stale = false;
+    const t = setTimeout(() => {
+      api.getSchemesXirr(totalIdsKey.split(",").map(Number))
+        .then((r) => { if (!stale) setGroupXirr({ key: totalIdsKey, xirr: r?.xirr ?? null, short: Boolean(r?.held_under_one_year) }); })
+        .catch(() => { if (!stale) setGroupXirr({ key: totalIdsKey, xirr: null, short: false }); });
+    }, 300);
+    return () => { stale = true; clearTimeout(t); };
+  }, [totalIdsKey, viewMode, activeProfileId]);
+
   // BUG-037: totals for the summary cards, before the list filters. Only funds still held (units > 0),
   // the same basis as the XIRR. Fully redeemed funds can keep a stored cost that is not a current holding,
   // so they are left out (they remain in the list under "Show only 0 Bal").
@@ -1203,12 +1218,28 @@ export default function MutualFundsPage() {
                       const tValue = filteredSchemes.reduce((sum, s) => sum + (s.current || 0), 0);
                       const tGain = tValue - tInvested;
                       const tPct = tInvested > 0 ? (tGain / tInvested) * 100 : null;
+                      const tDay = filteredSchemes.reduce((sum, s) => sum + (s.day_change || 0), 0);
+                      const tDayPct = tValue - tDay > 0 ? (tDay / (tValue - tDay)) * 100 : null;
+                      const gx = groupXirr?.key === totalIdsKey ? groupXirr : null;
+                      const tX = gx ? rateToShow(gx.xirr, tPct, gx.short) : null;
                       const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
                       const totals: Record<string, React.ReactNode> = {
                         invested: <PrivacyMask>{inr(tInvested)}</PrivacyMask>,
                         value: <PrivacyMask>{inr(tValue)}</PrivacyMask>,
                         profit: <span className={tGain >= 0 ? "text-emerald-500" : "text-red-500"}><PrivacyMask>{tGain >= 0 ? "+" : "-"}{inr(Math.abs(tGain))}</PrivacyMask></span>,
                         gains: tPct === null ? "--" : <span className={tPct >= 0 ? "text-emerald-500" : "text-red-500"}>{tPct >= 0 ? "+" : ""}{tPct.toFixed(2)}%</span>,
+                        dayChangePct: tDayPct === null ? "--" : (
+                          <span className={tDay >= 0 ? "text-emerald-500" : "text-red-500"}>
+                            {tDayPct >= 0 ? "+" : ""}{tDayPct.toFixed(2)}%
+                            <span className="block text-[10px] font-semibold"><PrivacyMask>{tDay >= 0 ? "+" : "-"}{inr(Math.abs(tDay))}</PrivacyMask></span>
+                          </span>
+                        ),
+                        xirr: !gx ? <span className="text-neutral-400 font-normal">…</span> : tX === null ? "--" : (
+                          <span className={tX >= 0 ? "text-emerald-500" : "text-red-500"} title={gx.short ? UNDER_ONE_YEAR_NOTE : "XIRR of these funds together"}>
+                            {tX.toFixed(2)}%
+                            {gx.short && <span className="ml-1 px-1 rounded bg-neutral-100 dark:bg-white/10 text-[9px] font-semibold text-neutral-500 dark:text-neutral-400 align-middle">&lt;1y</span>}
+                          </span>
+                        ),
                       };
                       return (
                         <tfoot>

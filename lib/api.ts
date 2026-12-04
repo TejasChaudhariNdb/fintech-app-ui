@@ -716,6 +716,9 @@ export const api = {
       api.clearPortfolioCache();
       return res;
     }),
+  // XIRR of several schemes together (Total row of a filtered list). Family view widens ids by name.
+  getSchemesXirr: (schemeIds: number[]): Promise<{ xirr: number | null; held_under_one_year: boolean }> =>
+    api.fetch("/portfolio/schemes/xirr", { method: "POST", body: JSON.stringify({ scheme_ids: schemeIds }) }),
   deleteScheme: (id: number) =>
     api.fetch(`/portfolio/schemes/${id}`, { method: "DELETE" }).then((res) => {
       api.clearPortfolioCache();
