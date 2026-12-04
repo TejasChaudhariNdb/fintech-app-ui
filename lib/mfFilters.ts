@@ -35,13 +35,6 @@ export function mfPlanOf(schemeName: string | null | undefined): MfPlan {
   return "UNKNOWN";
 }
 
-// Compact table: "Axis Mid Cap Fund - Direct Plan - Growth" -> name "Axis Mid Cap Fund", detail "Direct Plan · Growth",
-// so the fund name fits and the plan sits on a small second line.
-export function splitSchemeName(full: string | null | undefined): { name: string; detail: string } {
-  const parts = (full || "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
-  return { name: parts[0] || (full || ""), detail: parts.slice(1).join(" · ") };
-}
-
 export function matchesMfFilters(
   scheme: { scheme?: string | null; category_bucket?: string | null; is_sif?: boolean | null },
   filters: MfFilterState,
