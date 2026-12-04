@@ -16,12 +16,12 @@ import {
 } from "@/lib/mfFilters";
 import MfXirrChart from "@/components/features/MfXirrChart";
 import SchemeCard from "@/components/features/SchemeCard";
-import { ColumnPicker, HolderDots, HoldersLegend, SortHeader, useHiddenColumns } from "@/components/features/HoldingsTableParts";
+import { ColumnPicker, HolderDots, HoldersLegend, SortControl, SortHeader, TaxReportButton, useHiddenColumns } from "@/components/features/HoldingsTableParts";
 import Card from "@/components/ui/Card";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import ShareStockModal from "@/components/features/ShareStockModal";
 import AddTransactionModal from "@/components/features/AddTransactionModal";
-import { Search, Plus, Share2, UploadCloud, Grid, List, LayoutGrid, Download, ArrowDownUp, FileSpreadsheet, Eye, EyeOff, BarChart2, CalendarClock } from "lucide-react";
+import { Search, Plus, Share2, UploadCloud, Grid, List, LayoutGrid, FileSpreadsheet, BarChart2, CalendarClock } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import Toast from "@/components/ui/Toast";
@@ -267,23 +267,15 @@ export default function MutualFundsPage() {
     localStorage.setItem("holdings_view_mode", nextMode);
   };
 
-  const handleToggleHideZero = () => {
-    const nextVal = !hideZeroBalance;
-    setHideZeroBalance(nextVal);
-    localStorage.setItem("mf_hide_zero_balance", String(nextVal));
-    if (nextVal && showOnlyZero) {
-      setShowOnlyZero(false);
-      localStorage.setItem("mf_show_only_zero", "false");
-    }
-  };
-
-  const handleToggleShowOnlyZero = () => {
-    const nextVal = !showOnlyZero;
-    setShowOnlyZero(nextVal);
-    localStorage.setItem("mf_show_only_zero", String(nextVal));
-    if (nextVal && hideZeroBalance) {
-      setHideZeroBalance(false);
-      localStorage.setItem("mf_hide_zero_balance", "false");
+  // BUG-036: one 0-balance setting with three states; both saved flags are kept so old choices still load.
+  const setZeroMode = (mode: "show" | "hide" | "only") => {
+    setHideZeroBalance(mode === "hide");
+    setShowOnlyZero(mode === "only");
+    try {
+      localStorage.setItem("mf_hide_zero_balance", String(mode === "hide"));
+      localStorage.setItem("mf_show_only_zero", String(mode === "only"));
+    } catch {
+      // storage blocked: the choice still works for this visit
     }
   };
 
@@ -988,48 +980,6 @@ export default function MutualFundsPage() {
             ) : null}
           </div>
           <div className="flex gap-2 items-center overflow-x-auto no-scrollbar pb-1 max-w-full">
-            {/* One-Click Hide 0 Balance */}
-            <button
-              onClick={handleToggleHideZero}
-              title={hideZeroBalance ? "Showing active funds (click to show all including 0 balance)" : "Click to hide 0 balance folios/funds"}
-              className={`px-3 py-2 border rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm dark:shadow-none shrink-0 ${
-                hideZeroBalance
-                  ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400"
-                  : "bg-neutral-100 dark:bg-white/5 border-transparent text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-white/10"
-              }`}
-            >
-              {hideZeroBalance ? <EyeOff size={14} className="text-amber-500 shrink-0" /> : <Eye size={14} className="shrink-0" />}
-              <span>{hideZeroBalance ? "0 Bal Hidden" : "Hide 0 Bal"}</span>
-              {zeroBalanceCount > 0 && (
-                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                  hideZeroBalance
-                    ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
-                    : "bg-neutral-200 dark:bg-white/10 text-neutral-600 dark:text-neutral-400"
-                }`}>
-                  {zeroBalanceCount}
-                </span>
-              )}
-            </button>
-
-            {/* BUG-036: show only zero-value funds, to find old entries to delete */}
-            <button
-              onClick={handleToggleShowOnlyZero}
-              aria-pressed={showOnlyZero}
-              title={showOnlyZero ? "Showing only 0-value funds (click to show all)" : "Show only 0-value funds, to clean up old entries"}
-              className={`px-3 py-2 border rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm dark:shadow-none shrink-0 ${
-                showOnlyZero
-                  ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
-                  : "bg-neutral-100 dark:bg-white/5 border-transparent text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-white/10"
-              }`}
-            >
-              <span>{showOnlyZero ? "Only 0 Bal" : "Show only 0 Bal"}</span>
-              {zeroBalanceCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-neutral-200 dark:bg-white/10 text-neutral-600 dark:text-neutral-400">
-                  {zeroBalanceCount}
-                </span>
-              )}
-            </button>
-
             {/* View Mode Toggle: Segmented Control */}
             <div className="flex items-center p-0.5 bg-neutral-100 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 rounded-xl text-xs font-semibold shrink-0">
               <button
@@ -1060,66 +1010,31 @@ export default function MutualFundsPage() {
               </button>
             </div>
 
-            {/* Tax Report Download */}
-            <div className="flex items-center gap-1 bg-neutral-100 dark:bg-white/5 border border-transparent rounded-xl px-2.5 py-0.5">
-              <Select
-                value={selectedFy}
-                onChange={(e) => setSelectedFy(e.target.value)}
-                aria-label="Financial Year"
-                className="bg-transparent border-none text-neutral-600 dark:text-neutral-300 text-xs font-medium focus:ring-0 outline-none pr-1 py-1"
-              >
-                <option value="2026-27" className="dark:bg-surface text-neutral-900 dark:text-white">FY 26-27</option>
-                <option value="2025-26" className="dark:bg-surface text-neutral-900 dark:text-white">FY 25-26</option>
-                <option value="2024-25" className="dark:bg-surface text-neutral-900 dark:text-white">FY 24-25</option>
-                <option value="2023-24" className="dark:bg-surface text-neutral-900 dark:text-white">FY 23-24</option>
-              </Select>
-              <button
-                onClick={handleDownloadTaxReport}
-                title="Download Tax Report (LTCG / STCG CSV)"
-                disabled={isDownloadingReport}
-                className="p-1 text-neutral-600 dark:text-neutral-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-neutral-200 dark:hover:bg-white/10 rounded-lg transition-colors flex items-center justify-center"
-              >
-                {isDownloadingReport ? (
-                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-primary-500 border-t-transparent" />
-                ) : (
-                  <Download size={14} />
-                )}
-              </button>
-            </div>
+            <SortControl value={sortBy} onChange={(v) => setSortBy(v as MfSortKey)} ariaLabel="Sort schemes"
+              isText={sortBy === "name"}
+              // "name" sorts A-Z when the order is "desc" (see the sort above)
+              ascending={sortBy === "name" ? sortOrder === "desc" : sortOrder === "asc"}
+              onFlip={() => setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"))}>
+              <option value="xirr">Sort: XIRR (%)</option>
+              <option value="dayChangePct">Sort: Daily Change (%)</option>
+              <option value="dayChange">Sort: Daily P&amp;L (₹)</option>
+              <option value="gains">Sort: Overall Return (%)</option>
+              <option value="profit">Sort: Overall Profit (₹)</option>
+              <option value="value">Sort: Current Value</option>
+              <option value="invested">Sort: Invested</option>
+              <option value="name">Sort: Name</option>
+              <option value="categoryRank">Sort: Category Rank</option>
+              <option value="overallRank">Sort: Overall Rank</option>
+            </SortControl>
 
-            <div className="flex items-center gap-1.5">
-              <Select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as MfSortKey)}
-                aria-label="Sort schemes"
-                className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none cursor-pointer">
-                <option value="xirr">Sort: XIRR (%)</option>
-                <option value="dayChangePct">Sort: Daily Change (%)</option>
-                <option value="dayChange">Sort: Daily P&amp;L (₹)</option>
-                <option value="gains">Sort: Overall Return (%)</option>
-                <option value="profit">Sort: Overall Profit (₹)</option>
-                <option value="value">Sort: Current Value</option>
-                <option value="invested">Sort: Invested</option>
-                <option value="name">Sort: Name (A-Z)</option>
-                <option value="categoryRank">Sort: Category Rank</option>
-                <option value="overallRank">Sort: Overall Rank</option>
-              </Select>
-
-              <button
-                onClick={() => setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"))}
-                title={sortOrder === "desc" ? "Descending (Highest first)" : "Ascending (Lowest first)"}
-                className="p-2 bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 rounded-xl text-neutral-600 dark:text-neutral-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center justify-center gap-1 text-xs font-medium"
-              >
-                <ArrowDownUp size={14} className={sortOrder === "desc" ? "text-primary-600 dark:text-primary-400" : "text-neutral-500 rotate-180 transition-transform"} />
-                <span className="hidden sm:inline text-[11px] font-semibold">{sortOrder === "desc" ? "High to Low" : "Low to High"}</span>
-              </button>
-            </div>
+            <TaxReportButton fy={selectedFy} onFyChange={setSelectedFy} onDownload={handleDownloadTaxReport} busy={isDownloadingReport} />
           </div>
         </div>
 
         <div className="space-y-4">
-          {/* BUG-035: filter chips. Saved with the list view so they stay after navigating away. */}
-          <div className="flex flex-wrap items-center gap-2 mb-3">
+          {/* BUG-035: filter chips. Saved with the list view so they stay after navigating away.
+              Phones: one row that scrolls sideways; wider screens wrap. */}
+          <div className="flex items-center gap-2 mb-3 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
             {MF_CATEGORY_OPTIONS.map((opt) => {
               const on = mfFilters.categories.includes(opt.value);
               return (
@@ -1133,7 +1048,7 @@ export default function MutualFundsPage() {
                       categories: on ? f.categories.filter((c) => c !== opt.value) : [...f.categories, opt.value],
                     }))
                   }
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap ${
                     on
                       ? "bg-primary-600 text-white border-primary-600"
                       : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
@@ -1143,33 +1058,54 @@ export default function MutualFundsPage() {
                 </button>
               );
             })}
+            <span aria-hidden className="shrink-0 w-px h-5 bg-neutral-200 dark:bg-white/10" />
             <Select
               value={mfFilters.plan}
               onChange={(e) => setMfFilters((f) => ({ ...f, plan: e.target.value as MfFilterState["plan"] }))}
               aria-label="Filter by plan"
-              className="px-2.5 py-1 bg-neutral-100 dark:bg-white/5 rounded-lg text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 outline-none cursor-pointer"
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap outline-none cursor-pointer ${
+                mfFilters.plan !== "ALL"
+                  ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
+                  : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
+              }`}
             >
-              <option value="ALL">Direct and Regular</option>
-              <option value="DIRECT">Direct only</option>
-              <option value="REGULAR">Regular only</option>
+              <option value="ALL">Plan: All</option>
+              <option value="DIRECT">Plan: Direct only</option>
+              <option value="REGULAR">Plan: Regular only</option>
             </Select>
             <button
               type="button"
               aria-pressed={mfFilters.sifOnly}
               onClick={() => setMfFilters((f) => ({ ...f, sifOnly: !f.sifOnly }))}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap ${
                 mfFilters.sifOnly
-                  ? "bg-primary-600 text-white border-primary-600"
+                  ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
                   : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
               }`}
             >
               SIF only
             </button>
+            {(zeroBalanceCount > 0 || hideZeroBalance || showOnlyZero) && (
+              <Select
+                value={showOnlyZero ? "only" : hideZeroBalance ? "hide" : "show"}
+                onChange={(e) => setZeroMode(e.target.value as "show" | "hide" | "only")}
+                aria-label="0 balance funds"
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 whitespace-nowrap outline-none cursor-pointer ${
+                  hideZeroBalance || showOnlyZero
+                    ? "bg-primary-600/10 border-primary-600/30 text-primary-700 dark:text-primary-400"
+                    : "bg-neutral-100 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-transparent"
+                }`}
+              >
+                <option value="hide">{`0 bal: Hidden (${zeroBalanceCount})`}</option>
+                <option value="show">{`0 bal: Shown (${zeroBalanceCount})`}</option>
+                <option value="only">0 bal: Only these (cleanup)</option>
+              </Select>
+            )}
             {isMfFilterActive(mfFilters) && (
               <button
                 type="button"
                 onClick={() => setMfFilters(EMPTY_MF_FILTERS)}
-                className="text-[11px] font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-primary-600 dark:text-primary-400 hover:underline"
               >
                 Clear filters
               </button>

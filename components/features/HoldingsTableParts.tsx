@@ -4,8 +4,9 @@
 // sortable header, family-holder dots with a value popover, and the dot legend.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowUp, ArrowUpDown, SlidersHorizontal, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, SlidersHorizontal, XCircle } from "lucide-react";
 import PrivacyMask from "@/components/ui/PrivacyMask";
+import Select from "@/components/ui/Select";
 
 // Same relation colours as the profile badges elsewhere; any other relation is pink.
 const PROFILE_DOT: Record<string, string> = {
@@ -179,5 +180,49 @@ export function HolderDots({ title, holders }: { title: string; holders: Holder[
         document.body,
       )}
     </>
+  );
+}
+
+/** Sort field and direction in one pill. `ascending` is what the user sees (A→Z, Low→High). */
+export function SortControl({ value, onChange, ascending, isText, onFlip, ariaLabel, children }: {
+  value: string; onChange: (v: string) => void; ascending: boolean; isText: boolean;
+  onFlip: () => void; ariaLabel: string; children: React.ReactNode;
+}) {
+  const label = isText ? (ascending ? "A→Z" : "Z→A") : (ascending ? "Low→High" : "High→Low");
+  return (
+    <div className="flex items-center shrink-0 bg-neutral-100 dark:bg-white/5 rounded-xl">
+      <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}
+        className="pl-3 pr-2 py-2 bg-transparent text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
+        {children}
+      </Select>
+      <button type="button" onClick={onFlip} aria-label={`Order ${label}, tap to flip`} title="Flip sort order"
+        className="flex items-center gap-1 pl-2 pr-3 py-2 border-l border-neutral-200 dark:border-white/10 rounded-r-xl text-[11px] font-semibold whitespace-nowrap text-primary-600 dark:text-primary-400 hover:bg-neutral-200 dark:hover:bg-white/10">
+        {ascending ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
+        {label}
+      </button>
+    </div>
+  );
+}
+
+const TAX_FYS = ["2026-27", "2025-26", "2024-25", "2023-24"];
+
+/** Capital gains (LTCG / STCG) CSV download with its financial year. */
+export function TaxReportButton({ fy, onFyChange, onDownload, busy }: {
+  fy: string; onFyChange: (fy: string) => void; onDownload: () => void; busy: boolean;
+}) {
+  return (
+    <div className="flex items-center shrink-0 bg-neutral-100 dark:bg-white/5 rounded-xl">
+      <button type="button" onClick={onDownload} disabled={busy} title="Download capital gains tax report (LTCG / STCG CSV)"
+        className="flex items-center gap-1.5 pl-3 pr-2 py-2 rounded-l-xl text-xs font-semibold whitespace-nowrap text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-white/10 disabled:opacity-60">
+        {busy
+          ? <span className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-primary-500 border-t-transparent" />
+          : <Download size={14} />}
+        Tax report
+      </button>
+      <Select value={fy} onChange={(e) => onFyChange(e.target.value)} aria-label="Tax report financial year"
+        className="pl-2 pr-2.5 py-2 border-l border-neutral-200 dark:border-white/10 bg-transparent text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
+        {TAX_FYS.map((f) => <option key={f} value={f}>FY {f.slice(2, 4)}-{f.slice(5)}</option>)}
+      </Select>
+    </div>
   );
 }

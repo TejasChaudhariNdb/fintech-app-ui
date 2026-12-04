@@ -8,7 +8,7 @@ import { analytics } from "@/lib/analytics";
 import { useProfile } from "@/context/ProfileContext";
 
 import Card from "@/components/ui/Card";
-import { ColumnPicker, HolderDots, HoldersLegend, SortHeader, useHiddenColumns } from "@/components/features/HoldingsTableParts";
+import { ColumnPicker, HolderDots, HoldersLegend, SortControl, SortHeader, TaxReportButton, useHiddenColumns } from "@/components/features/HoldingsTableParts";
 import BenchmarkCard from "@/components/features/BenchmarkCard";
 import AppSkeleton from "@/components/ui/AppSkeleton";
 import Button from "@/components/ui/Button";
@@ -865,38 +865,9 @@ export default function StocksPage() {
                 </button>
               </div>
 
-              {/* Tax Report Download */}
-              <div className="flex items-center gap-1 bg-neutral-100 dark:bg-white/5 border border-transparent rounded-xl px-2.5 py-0.5">
-                <Select
-                  value={selectedFy}
-                  onChange={(e) => setSelectedFy(e.target.value)}
-                  aria-label="Financial Year"
-                  className="bg-transparent border-none text-neutral-600 dark:text-neutral-300 text-xs font-medium focus:ring-0 outline-none pr-1 py-1"
-                >
-                  <option value="2026-27" className="dark:bg-surface text-neutral-900 dark:text-white">FY 26-27</option>
-                  <option value="2025-26" className="dark:bg-surface text-neutral-900 dark:text-white">FY 25-26</option>
-                  <option value="2024-25" className="dark:bg-surface text-neutral-900 dark:text-white">FY 24-25</option>
-                  <option value="2023-24" className="dark:bg-surface text-neutral-900 dark:text-white">FY 23-24</option>
-                </Select>
-                <button
-                  onClick={handleDownloadTaxReport}
-                  title="Download Tax Report (LTCG / STCG CSV)"
-                  disabled={isDownloadingReport}
-                  className="p-1 text-neutral-600 dark:text-neutral-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-neutral-200 dark:hover:bg-white/10 rounded-lg transition-colors flex items-center justify-center"
-                >
-                  {isDownloadingReport ? (
-                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-primary-500 border-t-transparent" />
-                  ) : (
-                    <Download size={14} />
-                  )}
-                </button>
-              </div>
-
-              <Select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortKey)}
-                aria-label="Sort stocks"
-                className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
+              <SortControl value={sortBy} onChange={(v) => setSortBy(v as SortKey)} ariaLabel="Sort stocks"
+                isText={sortBy === "symbol"} ascending={sortOrder === "asc"}
+                onFlip={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}>
                 <option value="value">Sort: Value</option>
                 <option value="day_change_pct">Sort: Daily Change (%)</option>
                 <option value="day_change">Sort: Daily P&amp;L (₹)</option>
@@ -907,15 +878,9 @@ export default function StocksPage() {
                 <option value="invested">Sort: Invested</option>
                 <option value="pnl_amt">Sort: Overall P&amp;L (₹)</option>
                 <option value="xirr">Sort: XIRR</option>
-              </Select>
-              <Select
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}
-                aria-label="Sort order"
-                className="px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-xl text-xs font-medium text-neutral-600 dark:text-neutral-300 outline-none">
-                <option value="desc">{sortBy === "symbol" ? "Z to A" : "High to Low"}</option>
-                <option value="asc">{sortBy === "symbol" ? "A to Z" : "Low to High"}</option>
-              </Select>
+              </SortControl>
+
+              <TaxReportButton fy={selectedFy} onFyChange={setSelectedFy} onDownload={handleDownloadTaxReport} busy={isDownloadingReport} />
             </div>
           </div>
         </div>
