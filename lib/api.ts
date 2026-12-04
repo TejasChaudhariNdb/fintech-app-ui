@@ -333,6 +333,7 @@ export const api = {
           endpoint.startsWith("/updates/") ||
           endpoint.startsWith("/analytics/") ||
           endpoint.startsWith("/fcm/") ||
+          endpoint.startsWith("/notifications/") ||
           endpoint.startsWith("/ai/");
 
         if (!isAllowedForDemo) {
@@ -2009,6 +2010,10 @@ export const api = {
   getUnreadUpdatesStatus: () => api.fetch("/updates/unread"),
   getLatestAnnouncement: () => api.fetch("/updates/latest-announcement"),
   markUpdatesAsSeen: () => api.fetch("/updates/seen", { method: "POST" }),
+  getNotifications: () => api.fetch("/notifications"),
+  // ids omitted = mark all as read
+  markNotificationsRead: (ids?: number[]) =>
+    api.fetch("/notifications/read", { method: "POST", body: JSON.stringify({ ids: ids ?? null }) }),
   markUpdateAsSeen: (id: number) => api.fetch(`/updates/${id}/seen`, { method: "POST" }),
 
   // Email & Notification Preferences

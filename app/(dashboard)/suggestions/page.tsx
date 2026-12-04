@@ -134,7 +134,12 @@ export default function SuggestionsPage() {
     }
   };
 
+  const loadSeq = useRef(0);
+  // Set from ?open=<id> (header bell); expanded + scrolled to once that item is loaded
+  const openTarget = useRef<number | null>(null);
+
   const loadData = async (currentOffset: number = 0, isAppend: boolean = false) => {
+    const seq = ++loadSeq.current;
     try {
       if (isAppend) {
         setLoadingMore(true);
@@ -143,6 +148,7 @@ export default function SuggestionsPage() {
       }
 
       const res = await api.getPublicSuggestions(activeTab, LIMIT, currentOffset);
+      if (seq !== loadSeq.current) return; // a newer load (tab switch) superseded this one
 
       let newItems: any[] = [];
       let serverHasMore = false;
@@ -173,7 +179,27 @@ export default function SuggestionsPage() {
 
   useEffect(() => {
     setMounted(true);
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (tab === "suggestion" || tab === "feedback") setActiveTab(tab);
+    const open = Number(params.get("open"));
+    if (open) {
+      openTarget.current = open;
+      setViewSegment("mine");
+      setStatusFilter("all");
+    }
   }, []);
+
+  useEffect(() => {
+    const id = openTarget.current;
+    // shortcut: only finds items on the first loaded page (own posts sort first, 6 per page)
+    if (!id || !items.some((i) => i.id === id)) return;
+    openTarget.current = null;
+    setOpenComments((prev) => ({ ...prev, [id]: true }));
+    requestAnimationFrame(() =>
+      document.getElementById(`feedback-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+    );
+  }, [items]);
 
   useEffect(() => {
     if (showFormModal || lightboxImage) {
@@ -576,6 +602,7 @@ export default function SuggestionsPage() {
                 return (
                   <div
                     key={item.id}
+                    id={`feedback-${item.id}`}
                     className={`bg-white dark:bg-surface rounded-2xl border transition-all hover:shadow-md ${item.is_mine
                         ? "border-primary-400/40 dark:border-primary-500/25 ring-1 ring-primary-500/10"
                         : "border-neutral-200/80 dark:border-white/5"

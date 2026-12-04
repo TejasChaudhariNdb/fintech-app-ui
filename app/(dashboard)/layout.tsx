@@ -8,6 +8,7 @@ import SideNav from "@/components/features/SideNav";
 import { PrivacyProvider } from "@/context/PrivacyContext";
 import { useProfile } from "@/context/ProfileContext";
 import ProfileSwitcher from "@/components/features/ProfileSwitcher";
+import NotificationBell from "@/components/features/NotificationBell";
 import { Megaphone, Sun, Moon, MessageSquarePlus, Sparkles } from "lucide-react";
 import { useTheme } from "next-themes";
 import { api } from "@/lib/api";
@@ -201,6 +202,7 @@ export default function DashboardLayout({
                 <Sparkles size={13} className="text-primary-500 animate-pulse" />
                 <span>Ask AI</span>
               </button>
+              <NotificationBell />
               <ProfileSwitcher />
             </div>
           </header>
