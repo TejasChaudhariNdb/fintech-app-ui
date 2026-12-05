@@ -33,6 +33,7 @@ const FREQUENCIES = [
   { id: "ANNUAL", label: "Yearly" },
 ];
 
+interface DatedContribution { date: string; amount: number }
 interface NpsScheme { scheme: SchemeCode; scheme_name: string; units: number; nav: number; nav_date: string | null; value: number }
 interface NpsAccount {
   id: number;
@@ -48,6 +49,8 @@ interface NpsAccount {
   status: string;
   notes: string | null;
   schemes: NpsScheme[];
+  dated_contributions: DatedContribution[];
+  has_dated_contributions: boolean;
   value: number;
   invested: number;
   gain: number;
@@ -65,6 +68,35 @@ const INPUT =
 const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const signed = (v: number) => `${v >= 0 ? "+" : "-"}${inr(Math.abs(v))}`;
 const today = () => todayString();
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DATE_RE = /(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[-/. ]([A-Za-z]{3,9}|\d{1,2})[-/. ,]+(\d{4}|\d{2})\b/;
+
+// BUG-132: rows copied from the e-NPS statement (Date and Amount columns). Dates are day-first (Indian
+// format); the first positive number after the date is the amount. Lines without both are skipped.
+function parseContributions(text: string): { rows: DatedContribution[]; skipped: number } {
+  const rows: DatedContribution[] = [];
+  let skipped = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const m = line.match(DATE_RE);
+    let y = 0, mo = 0, d = 0;
+    if (m?.[1]) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if (m) {
+      d = +m[4];
+      mo = /\d/.test(m[5]) ? +m[5] : MONTHS.indexOf(m[5].slice(0, 3).toLowerCase()) + 1;
+      y = m[6].length === 2 ? 2000 + +m[6] : +m[6];
+    }
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    const valid = m && mo >= 1 && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+    const rest = m ? line.replace(m[0], " ") : "";
+    const amount = (rest.match(/-?\d[\d,]*(?:\.\d+)?/g) || []).map((n) => parseFloat(n.replace(/,/g, ""))).find((n) => n > 0);
+    if (!valid || !amount) { skipped++; continue; }
+    rows.push({ date: dt.toISOString().slice(0, 10), amount: Math.round(amount * 100) / 100 });
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return { rows, skipped };
+}
 
 export default function NpsPage() {
   const { activeProfileId } = useProfile();
@@ -224,6 +256,13 @@ export default function NpsPage() {
                   {a.return_pct !== null && ` (${a.return_pct >= 0 ? "+" : ""}${a.return_pct.toFixed(2)}%)`}
                 </div>
                 {a.held_under_one_year && <p className="text-[11px] text-neutral-400">{UNDER_ONE_YEAR_NOTE}</p>}
+                {!a.has_dated_contributions && (
+                  <p className="text-[11px] text-neutral-400">
+                    XIRR assumes equal contributions.{" "}
+                    <button onClick={() => openEdit(a)} className="text-sky-600 dark:text-sky-400 font-semibold hover:underline">Add your contribution history</button>{" "}
+                    for an exact XIRR.
+                  </p>
+                )}
 
                 {a.schemes.length > 0 && (
                   <div className="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-white/5">
@@ -274,8 +313,11 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
   const [navDate, setNavDate] = useState(today());
   const [units, setUnits] = useState<Record<SchemeCode, string>>({ E: "", C: "", G: "", A: "" });
   const [navs, setNavs] = useState<Record<SchemeCode, string>>({ E: "", C: "", G: "", A: "" });
+  const [dated, setDated] = useState<DatedContribution[]>([]);
+  const [pasteText, setPasteText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pasted = pasteText.trim() ? parseContributions(pasteText) : null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -295,6 +337,8 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
     setNavDate(a?.nav_date || today());
     setUnits(u);
     setNavs(n);
+    setDated(a?.dated_contributions || []);
+    setPasteText("");
     setError(null);
     // Reset only when the modal opens, so a parent re-render never wipes what is being typed
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,7 +349,9 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
   const handleSave = async () => {
     setError(null);
     if (!fundManager.trim()) return setError("Please enter the pension fund manager.");
-    if (!(parseFloat(amount) > 0) && !(parseFloat(total) > 0)) return setError("Enter your usual contribution or the total contributed so far.");
+    if (pasted && pasted.rows.length === 0) return setError("No contributions found in the pasted rows. Copy the Date and Amount columns from your e-NPS statement.");
+    const rows = pasted ? pasted.rows : dated;
+    if (!rows.length && !(parseFloat(amount) > 0) && !(parseFloat(total) > 0)) return setError("Enter your usual contribution or the total contributed so far.");
     const schemes = SCHEMES.filter(({ code }) => parseFloat(units[code]) > 0).map(({ code }) => ({
       scheme: code,
       units: parseFloat(units[code]),
@@ -326,6 +372,7 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
         status,
         profile_id: profileId ? parseInt(profileId) : null,
         schemes,
+        contributions: rows,
       }, initial?.id);
       await onSaved();
     } catch (e: unknown) {
@@ -405,6 +452,40 @@ function NpsAccountModal({ isOpen, onClose, initial, onSaved }: {
               <DatePicker value={navDate} onChange={(v) => setNavDate(v)} className={INPUT} />
             </div>
           </div>
+        </div>
+
+        <div className="rounded-xl border border-neutral-200 dark:border-white/10 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">Contribution history (for exact XIRR)</span>
+            {dated.length > 0 && !pasted && (
+              <button type="button" onClick={() => setDated([])} className="text-[11px] font-semibold text-red-600 hover:underline">Remove</button>
+            )}
+          </div>
+          {dated.length > 0 && !pasted && (
+            <p className="text-xs text-neutral-600 dark:text-neutral-300 tabular-nums">
+              {dated.length} contributions · {inr(dated.reduce((t, c) => t + c.amount, 0))} · {dated[0].date} to {dated[dated.length - 1].date}
+            </p>
+          )}
+          <textarea
+            value={pasteText}
+            onChange={(e) => setPasteText(e.target.value)}
+            rows={3}
+            aria-label="Paste contribution rows"
+            placeholder={"Paste the Date and Amount columns from your e-NPS transaction statement, e.g.\n05-04-2023    20,000.00"}
+            className={`${INPUT} font-mono text-xs`}
+          />
+          {pasted && (
+            <p className={`text-xs tabular-nums ${pasted.rows.length ? "text-emerald-600 dark:text-emerald-400" : "text-red-600"}`}>
+              {pasted.rows.length
+                ? `Found ${pasted.rows.length} contributions · ${inr(pasted.rows.reduce((t, c) => t + c.amount, 0))} · ${pasted.rows[0].date} to ${pasted.rows[pasted.rows.length - 1].date}`
+                : "No contributions found"}
+              {pasted.skipped > 0 && <span className="text-neutral-400"> · {pasted.skipped} line{pasted.skipped > 1 ? "s" : ""} skipped</span>}
+              {dated.length > 0 && pasted.rows.length > 0 && <span className="text-neutral-400"> · replaces the {dated.length} saved</span>}
+            </p>
+          )}
+          <p className="text-[10px] text-neutral-400">
+            Optional. Check the total matches your statement. With this, returns use the real dates and amounts, and the usual contribution and total above are not used.
+          </p>
         </div>
 
         <details open={!!(initial?.pran || initial?.status === "CLOSED")} className="group rounded-xl border border-neutral-200 dark:border-white/10">
