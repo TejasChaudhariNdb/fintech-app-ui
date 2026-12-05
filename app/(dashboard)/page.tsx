@@ -507,6 +507,7 @@ export default function HomePage() {
         {/* Aggregate Net Worth Card */}
         <NetWorthCard
           netWorth={effectiveFamNetWorth}
+          liabilities={summary?.liabilities || 0}
           totalInvested={effectiveFamInvested}
           totalGain={effectiveFamGain}
           totalReturnPct={effectiveFamReturnPct}
@@ -1194,6 +1195,7 @@ export default function HomePage() {
               <section>
                 <NetWorthCard
                   netWorth={effectiveIndNetWorth}
+                  liabilities={summary?.liabilities || 0}
                   totalInvested={effectiveIndInvested}
                   totalGain={effectiveIndProfit}
                   totalReturnPct={effectiveIndReturnPct}

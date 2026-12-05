@@ -11,12 +11,13 @@ import {
   Building,
   PiggyBank,
   BriefcaseBusiness,
+  HandCoins,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 
 interface TabItem {
-  id: "mutual-funds" | "stocks" | "gold" | "deposits" | "insurance" | "real-estate" | "nps" | "pms-aif";
+  id: "mutual-funds" | "stocks" | "gold" | "deposits" | "insurance" | "real-estate" | "nps" | "pms-aif" | "liabilities";
   label: string;
   path: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
@@ -32,6 +33,7 @@ const TABS: TabItem[] = [
   { id: "pms-aif", label: "PMS & AIF", path: "/holdings/pms-aif", icon: BriefcaseBusiness },
   { id: "insurance", label: "Insurance", path: "/holdings/insurance", icon: Shield },
   { id: "real-estate", label: "Real Estate", path: "/holdings/real-estate", icon: Building },
+  { id: "liabilities", label: "Loans", path: "/holdings/liabilities", icon: HandCoins },
 ];
 
 type TabId = TabItem["id"];
@@ -52,7 +54,11 @@ export default function HoldingsLayout({
   const isNps = pathname?.includes("/holdings/nps");
   const isPmsAif = pathname?.includes("/holdings/pms-aif");
 
-  const activeTab: TabId = isPmsAif
+  const isLiabilities = pathname?.includes("/holdings/liabilities");
+
+  const activeTab: TabId = isLiabilities
+    ? "liabilities"
+    : isPmsAif
     ? "pms-aif"
     : isNps
     ? "nps"
