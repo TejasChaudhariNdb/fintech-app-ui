@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import Card from "../ui/Card";
 import Modal from "../ui/Modal";
 import { RefreshCw, Loader2, Clock, ArrowDownUp, SlidersHorizontal, Info } from "lucide-react";
@@ -75,6 +76,7 @@ interface NetWorthCardProps {
   onOpenCustomize?: () => void;
   activeAssetsCount?: number;
   totalAssetsCount?: number;
+  liabilities?: number; // BUG-129: loans outstanding (incl. home loans on counted properties)
   showMF?: boolean;
   showStock?: boolean;
   showFixedIncome?: boolean;
@@ -291,6 +293,7 @@ export default function NetWorthCard({
   onOpenCustomize,
   activeAssetsCount,
   totalAssetsCount,
+  liabilities = 0,
   showMF = true,
   showStock = true,
   showFixedIncome = true,
@@ -432,6 +435,14 @@ export default function NetWorthCard({
               ₹{Math.round(netWorth).toLocaleString("en-IN")}
             </PrivacyMask>
           </h1>
+          {liabilities > 0 && (
+            <Link href="/holdings/liabilities" className="text-xs text-white/80 hover:text-white tabular-nums" title="Assets minus loans outstanding">
+              Loans <PrivacyMask>-₹{Math.round(liabilities).toLocaleString("en-IN")}</PrivacyMask>
+              <span className="text-white/50"> · </span>
+              Net worth after loans{" "}
+              <strong className="text-white"><PrivacyMask>{netWorth - liabilities < 0 ? "-" : ""}₹{Math.round(Math.abs(netWorth - liabilities)).toLocaleString("en-IN")}</PrivacyMask></strong>
+            </Link>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <div
               className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 backdrop-blur-md shadow-xs ${

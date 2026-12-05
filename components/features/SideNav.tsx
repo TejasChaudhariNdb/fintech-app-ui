@@ -26,6 +26,7 @@ import {
   ChevronsRight,
   PiggyBank,
   BriefcaseBusiness,
+  HandCoins,
 } from "lucide-react";
 
 import { usePrivacy } from "@/context/PrivacyContext";
@@ -154,6 +155,12 @@ export default function SideNav() {
       label: "Real Estate",
       icon: Building,
       dotColor: "bg-rose-400",
+    },
+    {
+      id: "/holdings/liabilities",
+      label: "Loans",
+      icon: HandCoins,
+      dotColor: "bg-red-400",
     },
   ];
 

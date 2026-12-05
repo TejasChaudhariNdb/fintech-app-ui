@@ -19,6 +19,7 @@ import { api, CapitalGainRecord, CapitalGainsSummary, FyTaxSummary } from "@/lib
 import { useProfile } from "@/context/ProfileContext";
 import PrivacyMask from "@/components/ui/PrivacyMask";
 import InterestIncomeSection from "@/components/features/InterestIncomeSection";
+import DividendIncomeSection from "@/components/features/DividendIncomeSection";
 import TradeEditModal from "@/components/features/TradeEditModal";
 import Select from "@/components/ui/Select";
 
@@ -358,6 +359,9 @@ export default function ReportsPage() {
 
           {/* Interest income (FDs, bonds, SGB, PPF) */}
           <InterestIncomeSection financialYear={financialYear} />
+
+          {/* Dividend income (stocks, REITs, InvITs) */}
+          <DividendIncomeSection financialYear={financialYear} />
 
           {/* Downloads */}
           {summary.total_trades > 0 && (

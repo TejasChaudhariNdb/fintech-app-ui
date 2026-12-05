@@ -133,6 +133,14 @@ export type CapitalGainsSummary = {
   pms_gains?: { name: string; kind: string; financial_year: string; rate_label: string; long_term: boolean; taxable_gain: number }[];
 };
 
+// BUG-133: dividends / REIT & InvIT payouts recorded on stocks, per financial year
+export type DividendIncomeSummary = {
+  financial_year: string;
+  total: number;
+  payouts: number;
+  stocks: { symbol: string; profile_id: number | null; name: string; owner: string; amount: number; payouts: number; last_date: string | null }[];
+};
+
 export type InterestIncomeSummary = {
   financial_year: string;
   schedule_fy: string; // fy value for downloadInterestScheduleCSV
@@ -371,6 +379,7 @@ export const api = {
           "/equity/holding",
           "/reports/capital-gains",
           "/reports/interest-income",
+          "/reports/dividend-income",
           "/mf-gifts",
           "/portfolio/market-cap-allocation",
           "/insurance/policies",
@@ -384,7 +393,8 @@ export const api = {
           "/nps/accounts",
           "/nps",
           "/pms-aif/investments",
-          "/pms-aif"
+          "/pms-aif",
+          "/liabilities"
         ];
         
         const method = (options.method || "GET").toUpperCase();
@@ -798,6 +808,12 @@ export const api = {
     return api.fetch(`/reports/interest-income?${params.toString()}`);
   },
 
+  getDividendIncome: (financialYear?: string): Promise<DividendIncomeSummary> => {
+    const params = new URLSearchParams();
+    if (financialYear) params.append("financial_year", financialYear);
+    return api.fetch(`/reports/dividend-income?${params.toString()}`);
+  },
+
   getCapitalGainsSummary: (financialYear?: string, assetClass: string = "all", slabRate?: number | null): Promise<CapitalGainsSummary> => {
     const params = new URLSearchParams();
     if (financialYear) params.append("financial_year", financialYear);
@@ -1188,6 +1204,22 @@ export const api = {
   },
   deleteAltInvestment: async (id: number) => {
     const res = await api.fetch(`/pms-aif/investments/${id}`, { method: "DELETE" });
+    api.clearPortfolioCache();
+    return res;
+  },
+
+  // BUG-129: loans and other borrowing (home loans on a property come back read-only)
+  getLiabilities: () => api.fetch("/liabilities", { cacheKey: "liabilities" }),
+  saveLiability: async (data: Record<string, unknown>, id?: number) => {
+    const res = await api.fetch(id ? `/liabilities/${id}` : "/liabilities", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(data),
+    });
+    api.clearPortfolioCache();
+    return res;
+  },
+  deleteLiability: async (id: number) => {
+    const res = await api.fetch(`/liabilities/${id}`, { method: "DELETE" });
     api.clearPortfolioCache();
     return res;
   },
@@ -1812,6 +1844,7 @@ export const api = {
       "real-estate-holdings",
       "nps-accounts",
       "pms-aif-investments",
+      "liabilities",
     ]);
   },
 
