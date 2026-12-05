@@ -63,7 +63,8 @@ export default function LiabilitiesPage() {
     setError(null);
     try {
       const data = await api.getLiabilities();
-      setItems(data?.liabilities || []);
+      // open loans first, closed (repaid) ones at the end
+      setItems([...(data?.liabilities || [])].sort((a: Liability, b: Liability) => Number(a.status === "CLOSED") - Number(b.status === "CLOSED")));
       setHomeLoans(data?.home_loans || []);
       setSummary(data?.summary || null);
     } catch (e: unknown) {
@@ -196,7 +197,12 @@ export default function LiabilitiesPage() {
             <Card key={`home-${h.property_id}`} className="p-5 space-y-3">
               <div className="space-y-1 min-w-0">
                 <h3 className="text-base sm:text-lg font-black text-neutral-900 dark:text-white tracking-tight truncate">{h.property}</h3>
-                <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/20">Home loan on property</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/20">Home loan on property</span>
+                  {profiles.length > 1 && profileName(h.profile_id) && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-neutral-100 dark:bg-white/5 text-neutral-500">{profileName(h.profile_id)}</span>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-3 pt-2 border-t border-neutral-100 dark:border-white/5">
                 <div>

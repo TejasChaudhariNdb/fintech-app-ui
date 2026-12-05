@@ -78,7 +78,7 @@ export default function DividendIncomeSection({ financialYear }: { financialYear
             </thead>
             <tbody className="divide-y divide-neutral-100 dark:divide-white/5">
               {data.stocks.map((r) => (
-                <tr key={`${r.symbol}_${r.owner}`}>
+                <tr key={`${r.symbol}_${r.profile_id}`}>
                   <td className="py-2 pr-3">
                     <div className="font-medium text-neutral-900 dark:text-white">{r.name}</div>
                     {r.name !== r.symbol && <div className="text-[11px] text-neutral-400">{r.symbol}</div>}

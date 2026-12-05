@@ -138,7 +138,7 @@ export type DividendIncomeSummary = {
   financial_year: string;
   total: number;
   payouts: number;
-  stocks: { symbol: string; name: string; owner: string; amount: number; payouts: number; last_date: string | null }[];
+  stocks: { symbol: string; profile_id: number | null; name: string; owner: string; amount: number; payouts: number; last_date: string | null }[];
 };
 
 export type InterestIncomeSummary = {
